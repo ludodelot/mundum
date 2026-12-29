@@ -1,5 +1,5 @@
-# Seguridad
+# Security
 
-Mundum muestra archivos que pueden venir de cualquiera, así que un documento que consiga ejecutar código o hacer peticiones a la red es un fallo de seguridad.
+Mundum shows files that can come from anyone. A document that manages to run code, reach the network by itself, or read files the person did not open is a security bug.
 
-Avísalo en privado desde la pestaña **Security > Report a vulnerability** del repositorio, no en un Issue público.
+Please report it privately from the repository's **Security > Report a vulnerability** tab, not in a public issue.

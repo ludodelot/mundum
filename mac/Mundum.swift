@@ -1,284 +1,289 @@
-// Mundum para Mac: una ventana nativa alrededor de la misma web, con acceso a los archivos que abre la persona.
+// Mundum for Mac: a native window around the same web page, with access to the files a person opens.
 import AppKit
 import UniformTypeIdentifiers
 import WebKit
 
-let extTexto: Set<String> = ["md", "markdown", "mdown", "mdx", "txt"]
-let extImagen: Set<String> = ["png", "jpg", "jpeg", "gif", "webp", "svg", "heic", "avif", "bmp", "tiff"]
-let ignoradas: Set<String> = ["node_modules", "Pods", "vendor"]
+let textTypes: Set<String> = ["md", "markdown", "mdown", "mdx", "txt"]
+let imageTypes: Set<String> = ["png", "jpg", "jpeg", "gif", "webp", "svg", "heic", "avif", "bmp", "tiff"]
+let skipped: Set<String> = ["node_modules", "Pods", "vendor"]
 
-/// Sirve los archivos de la web desde dentro de la app.
-final class Recursos: NSObject, WKURLSchemeHandler {
-    let raiz = Bundle.main.resourceURL!.appendingPathComponent("web").standardizedFileURL
+/// Interface text. English is the key.
+let spanish = Locale.preferredLanguages.first?.hasPrefix("es") == true
+func t(_ english: String, _ es: String) -> String { spanish ? es : english }
 
-    func webView(_ webView: WKWebView, start tarea: WKURLSchemeTask) {
-        let url = tarea.request.url!
-        let ruta = url.path.isEmpty || url.path == "/" ? "/index.html" : url.path
-        let archivo = raiz.appendingPathComponent(ruta).standardizedFileURL
-        guard archivo.path.hasPrefix(raiz.path + "/"), let datos = try? Data(contentsOf: archivo) else {
-            return tarea.didFailWithError(URLError(.fileDoesNotExist))
+/// Serves the web files bundled inside the app.
+final class Resources: NSObject, WKURLSchemeHandler {
+    let root = Bundle.main.resourceURL!.appendingPathComponent("web").standardizedFileURL
+
+    func webView(_ webView: WKWebView, start task: WKURLSchemeTask) {
+        let url = task.request.url!
+        let path = url.path.isEmpty || url.path == "/" ? "/index.html" : url.path
+        let file = root.appendingPathComponent(path).standardizedFileURL
+        guard file.path.hasPrefix(root.path + "/"), let data = try? Data(contentsOf: file) else {
+            return task.didFailWithError(URLError(.fileDoesNotExist))
         }
-        let mime = UTType(filenameExtension: archivo.pathExtension)?.preferredMIMEType ?? "application/octet-stream"
-        let texto = mime.hasPrefix("text/") || mime.contains("javascript")
-        tarea.didReceive(HTTPURLResponse(url: url, statusCode: 200, httpVersion: "HTTP/1.1", headerFields: [
-            "Content-Type": texto ? mime + "; charset=utf-8" : mime, "Cache-Control": "no-store",
+        let mime = UTType(filenameExtension: file.pathExtension)?.preferredMIMEType ?? "application/octet-stream"
+        let isText = mime.hasPrefix("text/") || mime.contains("javascript")
+        task.didReceive(HTTPURLResponse(url: url, statusCode: 200, httpVersion: "HTTP/1.1", headerFields: [
+            "Content-Type": isText ? mime + "; charset=utf-8" : mime, "Cache-Control": "no-store",
         ])!)
-        tarea.didReceive(datos)
-        tarea.didFinish()
+        task.didReceive(data)
+        task.didFinish()
     }
 
-    func webView(_ webView: WKWebView, stop tarea: WKURLSchemeTask) {}
+    func webView(_ webView: WKWebView, stop task: WKURLSchemeTask) {}
 }
 
-/// Al soltar archivos sobre la ventana se abren con su ruta, para poder guardar en el original.
-final class Vista: WKWebView {
-    var alSoltar: (([URL]) -> Void)?
+/// Dropped files open with their path, so they can be saved back to the original.
+final class WebView: WKWebView {
+    var onDrop: (([URL]) -> Void)?
 
-    private func archivos(_ info: NSDraggingInfo) -> [URL] {
+    private func files(_ info: NSDraggingInfo) -> [URL] {
         info.draggingPasteboard.readObjects(forClasses: [NSURL.self], options: [.urlReadingFileURLsOnly: true]) as? [URL] ?? []
     }
     override func draggingEntered(_ info: NSDraggingInfo) -> NSDragOperation {
-        archivos(info).isEmpty ? super.draggingEntered(info) : .copy
+        files(info).isEmpty ? super.draggingEntered(info) : .copy
     }
     override func draggingUpdated(_ info: NSDraggingInfo) -> NSDragOperation {
-        archivos(info).isEmpty ? super.draggingUpdated(info) : .copy
+        files(info).isEmpty ? super.draggingUpdated(info) : .copy
     }
     override func performDragOperation(_ info: NSDraggingInfo) -> Bool {
-        let urls = archivos(info)
+        let urls = files(info)
         if urls.isEmpty { return super.performDragOperation(info) }
-        alSoltar?(urls)
+        onDrop?(urls)
         return true
     }
 }
 
 final class App: NSObject, NSApplicationDelegate, NSWindowDelegate, WKScriptMessageHandlerWithReply, WKNavigationDelegate, WKUIDelegate {
-    var ventana: NSWindow!
-    var web: Vista!
-    var lista = false
-    var pendientes: [URL] = []
-    var permitidos: Set<String> = []
-    var carpeta: URL?
-    var imagenes: [String: URL] = [:]
-    var sucios = 0
+    var window: NSWindow!
+    var web: WebView!
+    var ready = false
+    var pending: [URL] = []
+    var allowed: Set<String> = []
+    var folder: URL?
+    var images: [String: URL] = [:]
+    var unsaved = 0
 
-    // MARK: Arranque
+    // MARK: Launch
 
     func applicationDidFinishLaunching(_ n: Notification) {
         NSWindow.allowsAutomaticWindowTabbing = false
-        NSApp.mainMenu = menu()
-        let conf = WKWebViewConfiguration()
-        conf.setURLSchemeHandler(Recursos(), forURLScheme: "mundum")
-        conf.userContentController.addScriptMessageHandler(self, contentWorld: .page, name: "mac")
-        web = Vista(frame: .zero, configuration: conf)
+        NSApp.mainMenu = menuBar()
+        let config = WKWebViewConfiguration()
+        config.setURLSchemeHandler(Resources(), forURLScheme: "mundum")
+        config.userContentController.addScriptMessageHandler(self, contentWorld: .page, name: "mac")
+        web = WebView(frame: .zero, configuration: config)
         web.navigationDelegate = self
         web.uiDelegate = self
-        web.alSoltar = { [weak self] in self?.abrir($0) }
-        ventana = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 1240, height: 840),
+        web.onDrop = { [weak self] in self?.open($0) }
+        window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 1240, height: 840),
                            styleMask: [.titled, .closable, .miniaturizable, .resizable], backing: .buffered, defer: false)
-        ventana.title = "Mundum"
-        ventana.contentView = web
-        ventana.contentMinSize = NSSize(width: 420, height: 380)
-        ventana.isReleasedWhenClosed = false
-        ventana.delegate = self
-        ventana.center()
-        ventana.setFrameAutosaveName("principal")
-        ventana.makeKeyAndOrderFront(nil)
+        window.title = "Mundum"
+        window.contentView = web
+        window.contentMinSize = NSSize(width: 420, height: 380)
+        window.isReleasedWhenClosed = false
+        window.delegate = self
+        window.center()
+        window.setFrameAutosaveName("main")
+        window.makeKeyAndOrderFront(nil)
         web.load(URLRequest(url: URL(string: "mundum://app/")!))
         #if E2E
-        pendientes = CommandLine.arguments.dropFirst().map { URL(fileURLWithPath: $0) }
+        pending = CommandLine.arguments.dropFirst().map { URL(fileURLWithPath: $0) }
         #else
         NSApp.activate(ignoringOtherApps: true)
         #endif
     }
 
-    func application(_ app: NSApplication, open urls: [URL]) { abrir(urls) }
+    func application(_ app: NSApplication, open urls: [URL]) { open(urls) }
     func applicationSupportsSecureRestorableState(_ app: NSApplication) -> Bool { true }
     func applicationShouldTerminateAfterLastWindowClosed(_ app: NSApplication) -> Bool { true }
-    func applicationShouldTerminate(_ app: NSApplication) -> NSApplication.TerminateReply { puedeCerrar() ? .terminateNow : .terminateCancel }
+    func applicationShouldTerminate(_ app: NSApplication) -> NSApplication.TerminateReply { canClose() ? .terminateNow : .terminateCancel }
     func windowShouldClose(_ v: NSWindow) -> Bool {
-        guard puedeCerrar() else { return false }
-        sucios = 0
+        guard canClose() else { return false }
+        unsaved = 0
         return true
     }
 
-    func puedeCerrar() -> Bool {
-        guard sucios > 0 else { return true }
+    func canClose() -> Bool {
+        guard unsaved > 0 else { return true }
         let a = NSAlert()
-        a.messageText = sucios == 1 ? "Hay un documento con cambios sin guardar" : "Hay \(sucios) documentos con cambios sin guardar"
-        a.informativeText = "Si sales ahora, esos cambios se pierden."
-        a.addButton(withTitle: "Seguir en Mundum")
-        a.addButton(withTitle: "Salir sin guardar").hasDestructiveAction = true
+        a.messageText = unsaved == 1 ? t("One document has unsaved changes", "Hay un documento con cambios sin guardar")
+            : t("\(unsaved) documents have unsaved changes", "Hay \(unsaved) documentos con cambios sin guardar")
+        a.informativeText = t("If you quit now, those changes are lost.", "Si sales ahora, esos cambios se pierden.")
+        a.addButton(withTitle: t("Stay in Mundum", "Seguir en Mundum"))
+        a.addButton(withTitle: t("Quit without saving", "Salir sin guardar")).hasDestructiveAction = true
         return a.runModal() == .alertSecondButtonReturn
     }
 
-    // MARK: Archivos
+    // MARK: Files
 
-    func abrir(_ urls: [URL]) {
-        guard lista else { pendientes += urls; return }
-        ventana.makeKeyAndOrderFront(nil)
-        for d in urls where d.hasDirectoryPath { js("Mundum.carpeta(dato)", listar(d)) }
-        let archivos = urls.filter { !$0.hasDirectoryPath }.map(permitir)
-        if !archivos.isEmpty { js("Mundum.abrir(dato)", archivos) }
+    func open(_ urls: [URL]) {
+        guard ready else { pending += urls; return }
+        window.makeKeyAndOrderFront(nil)
+        for d in urls where d.hasDirectoryPath { js("Mundum.openFolder(data)", list(d)) }
+        let files = urls.filter { !$0.hasDirectoryPath }.map(allow)
+        if !files.isEmpty { js("Mundum.open(data)", files) }
     }
 
-    func permitir(_ url: URL) -> String {
-        let ruta = url.standardizedFileURL.path
-        permitidos.insert(ruta)
-        return ruta
+    func allow(_ url: URL) -> String {
+        let path = url.standardizedFileURL.path
+        allowed.insert(path)
+        return path
     }
 
-    func dentro(_ url: URL, de base: URL) -> Bool {
+    func inside(_ url: URL, _ base: URL) -> Bool {
         url.resolvingSymlinksInPath().path.hasPrefix(base.resolvingSymlinksInPath().path + "/")
     }
 
-    /// Solo se lee o escribe lo que la persona ha abierto, o textos de la carpeta que ha elegido.
-    func ruta(_ id: Any?) throws -> URL {
+    /// The page can only reach files the person opened, or text files inside the folder they chose.
+    func file(_ id: Any?) throws -> URL {
         guard let id = id as? String else { throw CocoaError(.fileReadInvalidFileName) }
         let url = URL(fileURLWithPath: id).standardizedFileURL
-        if permitidos.contains(url.path) { return url }
-        if let carpeta, extTexto.contains(url.pathExtension.lowercased()), dentro(url, de: carpeta) { return url }
+        if allowed.contains(url.path) { return url }
+        if let folder, textTypes.contains(url.pathExtension.lowercased()), inside(url, folder) { return url }
         throw CocoaError(.fileReadNoPermission)
     }
 
-    func fecha(_ url: URL) throws -> Int {
-        let f = try FileManager.default.attributesOfItem(atPath: url.resolvingSymlinksInPath().path)[.modificationDate] as? Date
-        return Int((f ?? .distantPast).timeIntervalSince1970 * 1000)
+    func modified(_ url: URL) throws -> Int {
+        let date = try FileManager.default.attributesOfItem(atPath: url.resolvingSymlinksInPath().path)[.modificationDate] as? Date
+        return Int((date ?? .distantPast).timeIntervalSince1970 * 1000)
     }
 
-    /// Escribe primero una copia y luego la cambia por el original: un corte a medias no deja el archivo roto.
-    func guardar(_ texto: String, en url: URL) throws {
-        let fm = FileManager.default, destino = url.resolvingSymlinksInPath(), datos = Data(texto.utf8)
-        guard fm.fileExists(atPath: destino.path) else { return try datos.write(to: destino, options: .atomic) }
-        let tmp = try fm.url(for: .itemReplacementDirectory, in: .userDomainMask, appropriateFor: destino, create: true)
+    /// Writes a copy first and then swaps it in, so an interrupted save never leaves half a file.
+    func write(_ text: String, to url: URL) throws {
+        let fm = FileManager.default, target = url.resolvingSymlinksInPath(), data = Data(text.utf8)
+        guard fm.fileExists(atPath: target.path) else { return try data.write(to: target, options: .atomic) }
+        let tmp = try fm.url(for: .itemReplacementDirectory, in: .userDomainMask, appropriateFor: target, create: true)
         defer { try? fm.removeItem(at: tmp) }
-        let copia = tmp.appendingPathComponent(destino.lastPathComponent)
-        try datos.write(to: copia)
-        _ = try fm.replaceItemAt(destino, withItemAt: copia)
+        let copy = tmp.appendingPathComponent(target.lastPathComponent)
+        try data.write(to: copy)
+        _ = try fm.replaceItemAt(target, withItemAt: copy)
     }
 
-    func listar(_ url: URL) -> [String: Any] {
-        carpeta = url.standardizedFileURL
-        imagenes = [:]
-        var md: [[String: String]] = []
-        let base = carpeta!.path + "/"
-        let e = FileManager.default.enumerator(at: carpeta!, includingPropertiesForKeys: nil, options: [.skipsHiddenFiles, .skipsPackageDescendants])
-        while let f = e?.nextObject() as? URL, md.count < 20000 {
-            if ignoradas.contains(f.lastPathComponent) { e?.skipDescendants(); continue }
+    func list(_ url: URL) -> [String: Any] {
+        folder = url.standardizedFileURL
+        images = [:]
+        var files: [[String: String]] = []
+        let base = folder!.path + "/"
+        let e = FileManager.default.enumerator(at: folder!, includingPropertiesForKeys: nil, options: [.skipsHiddenFiles, .skipsPackageDescendants])
+        while let f = e?.nextObject() as? URL, files.count < 20000 {
+            if skipped.contains(f.lastPathComponent) { e?.skipDescendants(); continue }
             let ext = f.pathExtension.lowercased()
-            if extTexto.contains(ext) {
+            if textTypes.contains(ext) {
                 let r = f.standardizedFileURL.path
-                md.append(["id": r, "rel": r.hasPrefix(base) ? String(r.dropFirst(base.count)) : f.lastPathComponent])
-            } else if extImagen.contains(ext) { imagenes[f.lastPathComponent.lowercased()] = f }
+                files.append(["id": r, "path": r.hasPrefix(base) ? String(r.dropFirst(base.count)) : f.lastPathComponent])
+            } else if imageTypes.contains(ext) { images[f.lastPathComponent.lowercased()] = f }
         }
-        return ["nombre": carpeta!.lastPathComponent, "md": md]
+        return ["name": folder!.lastPathComponent, "files": files]
     }
 
-    /// Imagen citada por un documento: junto a él, dentro de la carpeta abierta o, como en Obsidian, por su nombre.
-    func imagen(_ src: String, doc: URL) -> [String: Any]? {
-        let junto = doc.deletingLastPathComponent()
-        var opciones = [junto, carpeta].compactMap { $0 }.map { $0.appendingPathComponent(src).standardizedFileURL }
-        if let i = imagenes[(src as NSString).lastPathComponent.lowercased()] { opciones.append(i) }
-        for f in opciones where extImagen.contains(f.pathExtension.lowercased()) {
-            guard dentro(f, de: junto) || carpeta.map({ dentro(f, de: $0) }) == true, let d = try? Data(contentsOf: f) else { continue }
-            return ["bytes": d.base64EncodedString(), "tipo": UTType(filenameExtension: f.pathExtension)?.preferredMIMEType ?? "image/png"]
+    /// An image used by a document: next to it, inside the open folder or, as in Obsidian, by its name.
+    func image(_ src: String, in document: URL) -> [String: Any]? {
+        let nearby = document.deletingLastPathComponent()
+        var candidates = [nearby, folder].compactMap { $0 }.map { $0.appendingPathComponent(src).standardizedFileURL }
+        if let i = images[(src as NSString).lastPathComponent.lowercased()] { candidates.append(i) }
+        for f in candidates where imageTypes.contains(f.pathExtension.lowercased()) {
+            guard inside(f, nearby) || folder.map({ inside(f, $0) }) == true, let d = try? Data(contentsOf: f) else { continue }
+            return ["bytes": d.base64EncodedString(), "type": UTType(filenameExtension: f.pathExtension)?.preferredMIMEType ?? "image/png"]
         }
         return nil
     }
 
-    // MARK: Puente con la página
+    // MARK: Bridge with the page
 
-    func js(_ codigo: String, _ dato: Any = NSNull()) {
-        web.callAsyncJavaScript(codigo, arguments: ["dato": dato], in: nil, in: .page) { r in
+    func js(_ code: String, _ data: Any = NSNull()) {
+        web.callAsyncJavaScript(code, arguments: ["data": data], in: nil, in: .page) { r in
             if case let .failure(e) = r { NSLog("Mundum: %@", String(describing: e)) }
         }
     }
 
-    func userContentController(_ c: WKUserContentController, didReceive m: WKScriptMessage, replyHandler responder: @escaping (Any?, String?) -> Void) {
-        guard m.frameInfo.isMainFrame, m.frameInfo.securityOrigin.protocol == "mundum", let p = m.body as? [String: Any] else { return responder(nil, "No permitido") }
+    func userContentController(_ c: WKUserContentController, didReceive m: WKScriptMessage, replyHandler reply: @escaping (Any?, String?) -> Void) {
+        guard m.frameInfo.isMainFrame, m.frameInfo.securityOrigin.protocol == "mundum", let p = m.body as? [String: Any] else { return reply(nil, "Not allowed") }
         do {
-            switch p["a"] as? String {
-            case "inicio":
-                lista = true
-                let memoria = UserDefaults.standard
-                let previos = (memoria.stringArray(forKey: "documentos") ?? []).filter { FileManager.default.fileExists(atPath: $0) }
-                let nuevos = pendientes.filter { !$0.hasDirectoryPath }.map(permitir)
-                let dir = pendientes.last { $0.hasDirectoryPath } ?? memoria.string(forKey: "carpeta").map { URL(fileURLWithPath: $0, isDirectory: true) }
-                pendientes = []
-                permitidos.formUnion(previos)
-                var r: [String: Any] = ["previos": previos.filter { !nuevos.contains($0) }, "nuevos": nuevos, "actual": memoria.string(forKey: "actual") ?? ""]
-                if let dir, FileManager.default.fileExists(atPath: dir.path) { r["carpeta"] = listar(dir) }
-                responder(r, nil)
+            switch p["do"] as? String {
+            case "start":
+                ready = true
+                let saved = UserDefaults.standard
+                let previous = (saved.stringArray(forKey: "open") ?? []).filter { FileManager.default.fileExists(atPath: $0) }
+                let received = pending.filter { !$0.hasDirectoryPath }.map(allow)
+                let dir = pending.last { $0.hasDirectoryPath } ?? saved.string(forKey: "folder").map { URL(fileURLWithPath: $0, isDirectory: true) }
+                pending = []
+                allowed.formUnion(previous)
+                var r: [String: Any] = ["previous": previous.filter { !received.contains($0) }, "received": received, "current": saved.string(forKey: "current") ?? ""]
+                if let dir, FileManager.default.fileExists(atPath: dir.path) { r["folder"] = list(dir) }
+                reply(r, nil)
                 #if E2E
                 e2e()
                 #endif
-            case "abrir":
+            case "open":
                 let panel = NSOpenPanel()
                 panel.allowsMultipleSelection = true
-                panel.allowedContentTypes = extTexto.compactMap { UTType(filenameExtension: $0) } + [.plainText, .image]
-                panel.beginSheetModal(for: ventana) { r in responder(r == .OK ? panel.urls.map(self.permitir) : [], nil) }
-            case "carpeta":
+                panel.allowedContentTypes = textTypes.compactMap { UTType(filenameExtension: $0) } + [.plainText, .image]
+                panel.beginSheetModal(for: window) { r in reply(r == .OK ? panel.urls.map(self.allow) : [], nil) }
+            case "openFolder":
                 let panel = NSOpenPanel()
                 panel.canChooseDirectories = true
                 panel.canChooseFiles = false
-                panel.prompt = "Abrir carpeta"
-                panel.beginSheetModal(for: ventana) { r in
-                    guard r == .OK, let u = panel.url else { return responder(nil, nil) }
-                    UserDefaults.standard.set(u.path, forKey: "carpeta")
-                    responder(self.listar(u), nil)
+                panel.prompt = t("Open folder", "Abrir carpeta")
+                panel.beginSheetModal(for: window) { r in
+                    guard r == .OK, let u = panel.url else { return reply(nil, nil) }
+                    UserDefaults.standard.set(u.path, forKey: "folder")
+                    reply(self.list(u), nil)
                 }
-            case "cerrarCarpeta":
-                carpeta = nil
-                imagenes = [:]
-                UserDefaults.standard.removeObject(forKey: "carpeta")
-                responder(nil, nil)
-            case "leer":
-                let u = try ruta(p["id"])
-                responder(["bytes": try Data(contentsOf: u).base64EncodedString(), "nombre": u.lastPathComponent, "fecha": try fecha(u)], nil)
-            case "fecha":
-                responder(try fecha(try ruta(p["id"])), nil)
-            case "guardar":
-                let u = try ruta(p["id"])
-                try guardar(p["texto"] as? String ?? "", en: u)
-                responder(try fecha(u), nil)
-            case "guardarComo":
+            case "closeFolder":
+                folder = nil
+                images = [:]
+                UserDefaults.standard.removeObject(forKey: "folder")
+                reply(nil, nil)
+            case "read":
+                let u = try file(p["id"])
+                reply(["bytes": try Data(contentsOf: u).base64EncodedString(), "name": u.lastPathComponent, "modified": try modified(u)], nil)
+            case "modified":
+                reply(try modified(try file(p["id"])), nil)
+            case "write":
+                let u = try file(p["id"])
+                try write(p["text"] as? String ?? "", to: u)
+                reply(try modified(u), nil)
+            case "saveAs":
                 let panel = NSSavePanel()
-                panel.nameFieldStringValue = p["nombre"] as? String ?? "Sin título.md"
+                panel.nameFieldStringValue = p["name"] as? String ?? "Untitled.md"
                 panel.allowedContentTypes = [UTType(filenameExtension: "md") ?? .plainText]
                 panel.allowsOtherFileTypes = true
-                panel.beginSheetModal(for: ventana) { r in responder(r == .OK ? panel.url.map(self.permitir) : nil, nil) }
-            case "imagen":
-                responder(imagen(p["src"] as? String ?? "", doc: try ruta(p["doc"])), nil)
-            case "copiar":
-                let t = NSPasteboard.general
-                t.clearContents()
-                t.setString(p["texto"] as? String ?? "", forType: .string)
-                if let h = p["html"] as? String { t.setString("<meta charset=\"utf-8\">" + h, forType: .html) }
-                responder(nil, nil)
-            case "imprimir":
-                imprimir()
-                responder(nil, nil)
-            case "estado":
-                sucios = p["sucios"] as? Int ?? 0
-                ventana.isDocumentEdited = sucios > 0
-                ventana.title = p["nombre"] as? String ?? "Mundum"
+                panel.beginSheetModal(for: window) { r in reply(r == .OK ? panel.url.map(self.allow) : nil, nil) }
+            case "image":
+                reply(image(p["src"] as? String ?? "", in: try file(p["document"])), nil)
+            case "copy":
+                let board = NSPasteboard.general
+                board.clearContents()
+                board.setString(p["text"] as? String ?? "", forType: .string)
+                if let h = p["html"] as? String { board.setString("<meta charset=\"utf-8\">" + h, forType: .html) }
+                reply(nil, nil)
+            case "print":
+                printDocument()
+                reply(nil, nil)
+            case "state":
+                unsaved = p["unsaved"] as? Int ?? 0
+                window.isDocumentEdited = unsaved > 0
+                window.title = p["name"] as? String ?? "Mundum"
                 let id = p["id"] as? String
-                ventana.representedURL = id.map { URL(fileURLWithPath: $0) }
-                UserDefaults.standard.set(p["abiertos"] as? [String] ?? [], forKey: "documentos")
-                UserDefaults.standard.set(id, forKey: "actual")
-                responder(nil, nil)
+                window.representedURL = id.map { URL(fileURLWithPath: $0) }
+                UserDefaults.standard.set(p["open"] as? [String] ?? [], forKey: "open")
+                UserDefaults.standard.set(id, forKey: "current")
+                reply(nil, nil)
             default:
-                responder(nil, "Acción desconocida")
+                reply(nil, "Unknown action")
             }
-        } catch { responder(nil, error.localizedDescription) }
+        } catch { reply(nil, error.localizedDescription) }
     }
 
-    func imprimir() {
+    func printDocument() {
         let info = NSPrintInfo.shared.copy() as! NSPrintInfo
         info.topMargin = 56; info.bottomMargin = 56; info.leftMargin = 51; info.rightMargin = 51
         info.isHorizontallyCentered = false
         info.isVerticallyCentered = false
         let op = web.printOperation(with: info)
-        op.jobTitle = (ventana.title as NSString).deletingPathExtension
+        op.jobTitle = (window.title as NSString).deletingPathExtension
         op.view?.frame = NSRect(origin: .zero, size: info.paperSize)
         #if E2E
         if let pdf = ProcessInfo.processInfo.environment["E2E_PDF"] {
@@ -287,96 +292,109 @@ final class App: NSObject, NSApplicationDelegate, NSWindowDelegate, WKScriptMess
             op.showsPrintPanel = false
         }
         #endif
-        op.runModal(for: ventana, delegate: nil, didRun: nil, contextInfo: nil)
+        op.runModal(for: window, delegate: nil, didRun: nil, contextInfo: nil)
     }
 
-    // MARK: Navegación: la ventana nunca sale de Mundum
+    // MARK: Navigation: the window never leaves Mundum
 
     func webView(_ w: WKWebView, decidePolicyFor n: WKNavigationAction, decisionHandler: @escaping (WKNavigationActionPolicy) -> Void) {
         guard let u = n.request.url, u.scheme != "mundum" || u.host != "app" else { return decisionHandler(.allow) }
-        if n.navigationType == .linkActivated { fuera(u) }
+        if n.navigationType == .linkActivated { openOutside(u) }
         decisionHandler(.cancel)
     }
     func webView(_ w: WKWebView, createWebViewWith c: WKWebViewConfiguration, for n: WKNavigationAction, windowFeatures: WKWindowFeatures) -> WKWebView? {
-        if n.navigationType == .linkActivated, let u = n.request.url { fuera(u) }
+        if n.navigationType == .linkActivated, let u = n.request.url { openOutside(u) }
         return nil
     }
-    func fuera(_ u: URL) {
+    func openOutside(_ u: URL) {
         if ["http", "https", "mailto", "tel"].contains(u.scheme?.lowercased() ?? "") { NSWorkspace.shared.open(u) }
     }
-    func webView(_ w: WKWebView, runJavaScriptConfirmPanelWithMessage m: String, initiatedByFrame f: WKFrameInfo, completionHandler fin: @escaping (Bool) -> Void) {
+    func webView(_ w: WKWebView, runJavaScriptConfirmPanelWithMessage m: String, initiatedByFrame f: WKFrameInfo, completionHandler done: @escaping (Bool) -> Void) {
         let a = NSAlert()
         a.messageText = m
-        a.addButton(withTitle: "Aceptar")
-        a.addButton(withTitle: "Cancelar")
-        a.beginSheetModal(for: ventana) { fin($0 == .alertFirstButtonReturn) }
+        a.addButton(withTitle: "OK")
+        a.addButton(withTitle: t("Cancel", "Cancelar"))
+        a.beginSheetModal(for: window) { done($0 == .alertFirstButtonReturn) }
     }
 
-    // MARK: Menús
+    // MARK: Menus
 
-    @objc func accion(_ s: NSMenuItem) { js("Mundum.accion(dato)", s.representedObject ?? "") }
+    @objc func command(_ item: NSMenuItem) { js("Mundum.command(data)", item.representedObject ?? "") }
 
-    func menu() -> NSMenu {
-        let barra = NSMenu()
-        func grupo(_ titulo: String, _ items: [NSMenuItem]) {
-            let i = NSMenuItem(), m = NSMenu(title: titulo)
-            items.forEach(m.addItem)
-            i.submenu = m
-            barra.addItem(i)
+    func menuBar() -> NSMenu {
+        let bar = NSMenu()
+        func menu(_ title: String, _ items: [NSMenuItem]) {
+            let item = NSMenuItem(), menu = NSMenu(title: title)
+            items.forEach(menu.addItem)
+            item.submenu = menu
+            bar.addItem(item)
         }
-        func propia(_ t: String, _ a: String, _ k: String = "", _ mod: NSEvent.ModifierFlags = .command) -> NSMenuItem {
-            let i = NSMenuItem(title: t, action: #selector(accion(_:)), keyEquivalent: k)
-            i.keyEquivalentModifierMask = mod
-            i.target = self
-            i.representedObject = a
-            return i
+        /// An item handled by the page
+        func own(_ title: String, _ name: String, _ key: String = "", _ modifiers: NSEvent.ModifierFlags = .command) -> NSMenuItem {
+            let item = NSMenuItem(title: title, action: #selector(command(_:)), keyEquivalent: key)
+            item.keyEquivalentModifierMask = modifiers
+            item.target = self
+            item.representedObject = name
+            return item
         }
-        func normal(_ t: String, _ s: String, _ k: String = "", _ mod: NSEvent.ModifierFlags = .command) -> NSMenuItem {
-            let i = NSMenuItem(title: t, action: Selector((s)), keyEquivalent: k)
-            i.keyEquivalentModifierMask = mod
-            return i
+        /// An item macOS already knows how to handle
+        func system(_ title: String, _ action: String, _ key: String = "", _ modifiers: NSEvent.ModifierFlags = .command) -> NSMenuItem {
+            let item = NSMenuItem(title: title, action: Selector((action)), keyEquivalent: key)
+            item.keyEquivalentModifierMask = modifiers
+            return item
         }
-        grupo("Mundum", [normal("Acerca de Mundum", "orderFrontStandardAboutPanel:"), .separator(),
-                         normal("Ocultar Mundum", "hide:", "h"), normal("Ocultar otros", "hideOtherApplications:", "h", [.command, .option]), .separator(),
-                         normal("Salir de Mundum", "terminate:", "q")])
-        grupo("Archivo", [propia("Nuevo", "nuevo", "n"), propia("Abrir…", "abrir", "o"), propia("Abrir carpeta…", "carpeta", "o", [.command, .shift]), .separator(),
-                          propia("Guardar", "guardar", "s"), propia("Cerrar documento", "cerrar", "w"), .separator(),
-                          propia("Imprimir o guardar en PDF…", "imprimir", "p")])
-        grupo("Edición", [normal("Deshacer", "undo:", "z"), normal("Rehacer", "redo:", "z", [.command, .shift]), .separator(),
-                          normal("Cortar", "cut:", "x"), normal("Copiar", "copy:", "c"), normal("Pegar", "paste:", "v"), normal("Seleccionar todo", "selectAll:", "a"), .separator(),
-                          propia("Copiar con formato", "copiar", "c", [.command, .shift]), propia("Buscar", "buscar", "f")])
-        grupo("Visualización", [propia("Leer o editar", "modo", "e"), propia("Mostrar u ocultar el panel", "panel", "s", [.command, .control]), .separator(),
-                                propia("Texto más grande", "mas", "+"), propia("Texto más pequeño", "menos", "-"), .separator(),
-                                normal("Pantalla completa", "toggleFullScreen:", "f", [.command, .control])])
-        grupo("Ventana", [normal("Minimizar", "performMiniaturize:", "m"), normal("Zoom", "performZoom:")])
-        return barra
+        menu("Mundum", [
+            system(t("About Mundum", "Acerca de Mundum"), "orderFrontStandardAboutPanel:"), .separator(),
+            system(t("Hide Mundum", "Ocultar Mundum"), "hide:", "h"),
+            system(t("Hide Others", "Ocultar otros"), "hideOtherApplications:", "h", [.command, .option]), .separator(),
+            system(t("Quit Mundum", "Salir de Mundum"), "terminate:", "q"),
+        ])
+        menu(t("File", "Archivo"), [
+            own(t("New", "Nuevo"), "new", "n"), own(t("Open…", "Abrir…"), "open", "o"),
+            own(t("Open Folder…", "Abrir carpeta…"), "openFolder", "o", [.command, .shift]), .separator(),
+            own(t("Save", "Guardar"), "save", "s"), own(t("Close Document", "Cerrar documento"), "close", "w"), .separator(),
+            own(t("Print or Save as PDF…", "Imprimir o guardar en PDF…"), "print", "p"),
+        ])
+        menu(t("Edit", "Edición"), [
+            system(t("Undo", "Deshacer"), "undo:", "z"), system(t("Redo", "Rehacer"), "redo:", "z", [.command, .shift]), .separator(),
+            system(t("Cut", "Cortar"), "cut:", "x"), system(t("Copy", "Copiar"), "copy:", "c"), system(t("Paste", "Pegar"), "paste:", "v"),
+            system(t("Select All", "Seleccionar todo"), "selectAll:", "a"), .separator(),
+            own(t("Copy with Formatting", "Copiar con formato"), "copyFormatted", "c", [.command, .shift]), own(t("Find", "Buscar"), "find", "f"),
+        ])
+        menu(t("View", "Visualización"), [
+            own(t("Read or Edit", "Leer o editar"), "switchMode", "e"), own(t("Show or Hide Sidebar", "Mostrar u ocultar el panel"), "sidebar", "s", [.command, .control]), .separator(),
+            own(t("Larger Text", "Texto más grande"), "larger", "+"), own(t("Smaller Text", "Texto más pequeño"), "smaller", "-"), .separator(),
+            system(t("Full Screen", "Pantalla completa"), "toggleFullScreen:", "f", [.command, .control]),
+        ])
+        menu(t("Window", "Ventana"), [system(t("Minimize", "Minimizar"), "performMiniaturize:", "m"), system("Zoom", "performZoom:")])
+        return bar
     }
 }
 
 #if E2E
-// Solo en la compilación de pruebas: ejecuta un guion en la página, imprime el resultado y guarda una captura.
+// Test builds only: runs a script in the page, prints its result and takes a screenshot.
 extension App {
     func e2e() {
         let env = ProcessInfo.processInfo.environment
-        let guion = try! String(contentsOfFile: env["E2E_SCRIPT"]!, encoding: .utf8)
-        web.callAsyncJavaScript(guion, arguments: ["dir": env["E2E_DIR"] ?? ""], in: nil, in: .page) { r in
-            var fallo = false
+        let script = try! String(contentsOfFile: env["E2E_SCRIPT"]!, encoding: .utf8)
+        web.callAsyncJavaScript(script, arguments: ["dir": env["E2E_DIR"] ?? ""], in: nil, in: .page) { r in
+            var failed = false
             switch r {
             case let .success(v): print(v as? String ?? "\(v)")
-            case let .failure(e): fallo = true; print("ERROR", (e as NSError).userInfo["WKJavaScriptExceptionMessage"] ?? e)
+            case let .failure(e): failed = true; print("ERROR", (e as NSError).userInfo["WKJavaScriptExceptionMessage"] ?? e)
             }
             self.web.takeSnapshot(with: nil) { img, _ in
-                if let ruta = env["E2E_SHOT"], let t = img?.tiffRepresentation, let b = NSBitmapImageRep(data: t) {
-                    try? b.representation(using: .png, properties: [:])?.write(to: URL(fileURLWithPath: ruta))
+                if let path = env["E2E_SHOT"], let t = img?.tiffRepresentation, let b = NSBitmapImageRep(data: t) {
+                    try? b.representation(using: .png, properties: [:])?.write(to: URL(fileURLWithPath: path))
                 }
-                exit(fallo ? 1 : 0)
+                exit(failed ? 1 : 0)
             }
         }
     }
 }
 #endif
 
-let delegado = App()
-NSApplication.shared.delegate = delegado
+let delegate = App()
+NSApplication.shared.delegate = delegate
 NSApplication.shared.setActivationPolicy(.regular)
 NSApplication.shared.run()
