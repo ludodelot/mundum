@@ -159,7 +159,7 @@
 
   function render(root, doc, { onToggle, onCopy }) {
     const { props, body } = Core.splitFrontmatter(doc.text), { text, notes } = Core.takeFootnotes(body);
-    root.innerHTML = clean(marked.parse(text));
+    root.innerHTML = clean(Core.parseMarkdown(marked, text));
     addProperties(root, props);
     drawCallouts(root);
     drawTasks(root, onToggle);

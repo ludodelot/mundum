@@ -22,7 +22,9 @@ await mac({ do: 'write', id: dir + '/Real.md', text: '# Formula\n\n$x^2$ costs $
 await until('draws formulas', () => $('#doc math msup') && $('#doc p').textContent.includes('$5 or $10'));
 const long = '# Long\n' + Array.from({ length: 700 }, (_, i) => `\n## Section ${i}\n\n${'Some words that fill a line. '.repeat(40)}\n`).join('');
 await mac({ do: 'write', id: dir + '/Real.md', text: long });
+const written = Date.now();
 await until('draws a long file', () => document.querySelectorAll('#doc h2').length === 700);
+if (Date.now() - written > 10000) throw Error('drawing a long file took ' + (Date.now() - written) + ' ms');
 [...document.querySelectorAll('#toc button')][500].click();
 await until('jumps to a far section', () => { const y = [...document.querySelectorAll('#doc h2')][500].getBoundingClientRect().top - $('#view').getBoundingClientRect().top; return y > -5 && y < 60 });
 [...document.querySelectorAll('#doc h2')][500].querySelector('.fold').click();
