@@ -15,6 +15,12 @@ jobs:
           node-version: 24
       - run: npm test
       - run: node --check app.js && node --check sw.js
+  mac:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v7
+      - run: ./mac/construir.sh
+      - run: ./mac/e2e.sh
   publicar:
     if: github.event_name == 'push' && !github.event.repository.private
     needs: pruebas

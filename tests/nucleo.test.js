@@ -21,7 +21,7 @@ test('marcar y desmarcar devuelve el mismo archivo', () => {
   assert.equal(N.marcarTarea(N.marcarTarea(t, 0), 0), t);
 });
 test('conserva los saltos de línea de Windows y de Unix', () => {
-  for (const t of ['a\r\nb\r\n', 'a\nb\n', '']) assert.equal(N.cerrarTexto(N.abrirTexto(t)), t);
+  for (const t of ['a\r\nb\r\n', 'a\nb\n', '', '\uFEFF# a\r\n']) assert.equal(N.cerrarTexto(N.abrirTexto(t)), t);
 });
 test('saca las notas al pie, pero no las que están en código', () => {
   const r = N.notas('Hola[^1]\n\n[^1]: nota\n~~~\n[^2]: código\n~~~');

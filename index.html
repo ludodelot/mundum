@@ -15,14 +15,15 @@
 <div id="app">
 <aside aria-label="Documentos e índice">
 <div id="brand"><img src="iconos/mundum.svg" alt="">Mundum</div>
-<button id="open">Abrir archivos</button>
+<div class="two"><button id="open">Abrir archivos</button><button id="opendir">Carpeta</button></div>
 <input id="file" type="file" multiple hidden accept=".md,.markdown,.mdown,.mdx,.txt,text/markdown,text/plain,image/*">
 <input id="find" type="search" placeholder="Buscar en el documento" aria-label="Buscar en el documento" autocomplete="off">
 <p id="hits" role="status" hidden></p>
+<h2 id="toch">Índice</h2><nav id="toc" aria-labelledby="toch"></nav>
 <h2>Documentos</h2><nav id="docs" aria-label="Documentos"></nav>
 <button id="new">Nuevo documento</button>
-<h2 id="toch">Índice</h2><nav id="toc" aria-labelledby="toch"></nav>
-<small>Los archivos que abres se quedan en tu navegador: no se suben. Los tres documentos iniciales son ejemplos inventados.</small>
+<div id="folder" hidden><h2 id="fname"></h2><input id="ff" type="search" placeholder="Filtrar archivos" aria-label="Filtrar archivos de la carpeta" autocomplete="off"><nav id="tree" aria-labelledby="fname"></nav></div>
+<small>Los archivos que abres se quedan en tu equipo: no se suben a ningún sitio.<span id="demo"> Los tres documentos iniciales son ejemplos inventados.</span></small>
 </aside>
 <main>
 <header>
