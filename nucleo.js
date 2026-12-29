@@ -52,8 +52,8 @@
   }
 
   /* El editor trabaja con \n; al guardar se devuelve el salto de línea original. */
-  const abrirTexto = crudo => ({ t: crudo.replace(/\r\n/g, '\n'), crlf: /\r\n/.test(crudo) });
-  const cerrarTexto = doc => doc.crlf ? doc.t.replace(/\n/g, '\r\n') : doc.t;
+  const abrirTexto = crudo => ({ t: crudo.replace(/^\uFEFF/, '').replace(/\r\n/g, '\n'), crlf: /\r\n/.test(crudo), bom: crudo[0] === '\uFEFF' });
+  const cerrarTexto = doc => (doc.bom ? '\uFEFF' : '') + (doc.crlf ? doc.t.replace(/\n/g, '\r\n') : doc.t);
 
   const nombreBase = ruta => ruta.split('/').pop().replace(/\.(md|markdown|mdown|mdx|txt)$/i, '').toLowerCase();
   const ancla = s => s.toLowerCase().trim().replace(/[^\p{L}\p{N}\s_-]/gu, '').replace(/\s/g, '-');

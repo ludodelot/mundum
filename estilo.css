@@ -33,9 +33,11 @@ aside h2{font-size:14px;font-weight:500;margin:22px 10px 4px;color:#d5dcff}
 aside button{display:block;width:100%;text-align:left;padding:8px 10px;line-height:1.3;overflow-wrap:anywhere}
 aside button:hover{background:#ffffff1f}
 aside button[aria-current=true]{background:#fff;color:#1b2f9c;font-weight:600}
-aside #open{background:#ffffff24;font-weight:600;text-align:center}
-#find{width:100%;height:44px;margin-top:10px;padding:0 12px;border:1px solid #ffffff66;border-radius:8px;background:none;color:#fff}
-#find::placeholder{color:#d5dcff}
+.two{display:flex;gap:6px}aside .two button{background:#ffffff24;font-weight:600;text-align:center}.two #open{flex:1}.two #opendir{width:auto;padding:8px 14px}
+#docs div{display:flex}#docs div button:last-child{width:44px;flex:none;text-align:center;color:#d5dcff}
+#tree button,#tree summary{font-size:15px;min-height:34px;padding:6px 10px;border-radius:8px}#tree summary{cursor:pointer;font-weight:600}#tree summary:hover{background:#ffffff1f}#tree details>div{margin-left:12px;border-left:1px solid #ffffff40;padding-left:4px}#tree p{margin:6px 10px;font-size:14px;color:#d5dcff}
+#find,#ff{width:100%;height:44px;margin-top:10px;padding:0 12px;border:1px solid #ffffff66;border-radius:8px;background:none;color:#fff}
+#find::placeholder,#ff::placeholder{color:#d5dcff}
 #hits{margin:6px 10px 0;font-size:14px;color:#d5dcff}
 #toc button{font-size:15px;min-height:36px}#toc .l3{padding-left:24px;color:#d5dcff}
 #toc button.on{box-shadow:inset 0 0 0 1px #ffffff80;color:#fff}
