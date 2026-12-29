@@ -1,0 +1,11 @@
+{
+  "name": "mundum",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Abre tus archivos Markdown y léelos como documentos bien hechos.",
+  "license": "MIT",
+  "scripts": {
+    "start": "python3 -m http.server 8000 --bind 127.0.0.1",
+    "test": "node --test tests/"
+  }
+}

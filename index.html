@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none';script-src 'self';style-src 'self';font-src 'self';img-src 'self' data: blob: https:;connect-src 'self';manifest-src 'self';worker-src 'self';base-uri 'none';form-action 'none'">
+<title>Mundum</title>
+<meta name="description" content="Abre tus archivos Markdown y léelos como documentos bien hechos.">
+<link rel="icon" href="iconos/mundum.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="iconos/mundum-180.png">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="stylesheet" href="estilo.css">
+</head>
+<body data-look="libro" data-mode="leer">
+<div id="app">
+<aside aria-label="Documentos e índice">
+<div id="brand"><img src="iconos/mundum.svg" alt="">Mundum</div>
+<button id="open">Abrir archivos</button>
+<input id="file" type="file" multiple hidden accept=".md,.markdown,.mdown,.mdx,.txt,text/markdown,text/plain,image/*">
+<input id="find" type="search" placeholder="Buscar en el documento" aria-label="Buscar en el documento" autocomplete="off">
+<p id="hits" role="status" hidden></p>
+<h2>Documentos</h2><nav id="docs" aria-label="Documentos"></nav>
+<button id="new">Nuevo documento</button>
+<h2 id="toch">Índice</h2><nav id="toc" aria-labelledby="toch"></nav>
+<small>Los archivos que abres se quedan en tu navegador: no se suben. Los tres documentos iniciales son ejemplos inventados.</small>
+</aside>
+<main>
+<header>
+<button id="menu" aria-label="Mostrar u ocultar el panel"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><rect x="2" y="3" width="16" height="14" rx="2.5"/><path d="M7.5 3v14"/></svg></button>
+<div id="name"></div>
+<div class="seg" id="modes"><button data-v="leer">Leer</button><button data-v="editar">Editar</button></div>
+<button id="save" hidden>Guardar</button>
+<button id="aa" aria-expanded="false" aria-controls="pop" aria-label="Aspecto del texto"><b>Aa</b></button>
+<div id="pop" hidden>
+<p>Estilo</p><div class="seg" id="looks"><button data-v="libro">Libro</button><button data-v="moderno">Moderno</button><button data-v="hoja">Hoja</button></div>
+<p>Tamaño</p><div class="seg"><button id="less" aria-label="Texto más pequeño">A−</button><button id="more" aria-label="Texto más grande">A+</button></div>
+<p>Llevar a otro sitio</p>
+<button class="wide" id="print">Imprimir o guardar en PDF</button>
+<button class="wide" id="rich">Copiar con formato, para Word o correo</button>
+<button class="wide" id="copy">Copiar el Markdown</button>
+</div>
+</header>
+<div id="tools" role="toolbar" aria-label="Formato" hidden></div>
+<div id="work"><textarea id="src" hidden spellcheck="false" aria-label="Texto en Markdown"></textarea><div id="view" tabindex="-1"><article id="doc"><p class="empty">Preparando el documento…</p></article></div></div>
+</main>
+</div>
+<div id="toast" role="status" hidden></div>
+<div id="drop" hidden>Suelta aquí tus archivos Markdown</div>
+
+<script type="text/plain" id="s1">---
+estado: En curso
+apertura: 2027-03-13
+tags: [cafetería, lanzamiento]
+---
+# Abrir una cafetería de barrio en diez semanas
+
+Un plan corto para pasar de local vacío a primera taza servida, con lo que hay que decidir, lo que cuesta y lo que puede salir mal.
+
+Lo más caro de abrir tarde no es el alquiler, sino **perder la primavera**. Por eso el plan ordena todo alrededor de una fecha fija y deja fuera lo que puede esperar: ==abrimos con ocho bebidas y tres cosas de comer==, nada más.[^1]
+
+## Qué hacemos primero
+
+La licencia y la máquina de espresso marcan el ritmo. Todo lo demás cabe en los huecos.
+
+- [x] Firmar el alquiler del local
+- [x] Pedir la licencia de actividad
+- [ ] Reservar la máquina de espresso
+- [ ] Probar la carta con veinte vecinos
+
+> [!warning] La licencia manda
+> Si no llega antes de la semana 6, la apertura se mueve. No compres mobiliario a medida hasta tenerla.
+
+## Cuánto cuesta
+
+| Partida | Presupuesto | Pagado |
+|---|---|---|
+| Obra y electricidad | 14.500 € | 6.000 € |
+| Máquina y molinos | 11.200 € | 0 € |
+| Mobiliario | 5.800 € | 1.300 € |
+| Primer mes de producto | 2.500 € | 0 € |
+| **Total** | **34.000 €** | **7.300 €** |
+
+## Cómo queremos que se sienta
+
+> Un sitio donde te saludan por tu nombre la segunda vez que entras.
+
+Madera clara, luz baja por la tarde y música que permita conversar. La carta se escribe a mano y cambia cada mes. Para el detalle de la receta base, mira [[Pan de aceite]].
+
+### Lo que dejamos para después
+
+1. Pedidos a domicilio
+2. Terraza
+3. Café en grano para llevar
+
+[^1]: Una carta corta reduce la merma y permite formar al equipo en una semana.
+</script>
+<script type="text/plain" id="s2">---
+raciones: 8
+tiempo: 3 horas
+---
+# Pan de aceite
+
+Miga tierna, corteza fina y un solo cuenco para fregar. Se hace en una tarde, casi todo el rato esperando.
+
+## Ingredientes
+
+- 500 g de harina de fuerza
+- 325 g de agua templada
+- 40 g de aceite de oliva
+- 10 g de sal
+- 5 g de levadura seca
+
+## Pasos
+
+1. Mezcla todo menos la sal y deja reposar **20 minutos**.
+2. Añade la sal y amasa hasta que la masa se despegue del cuenco.
+3. Deja levar tapada hasta que doble su tamaño, unas dos horas.
+4. Forma, hornea a **220 °C** durante 30 minutos y enfría sobre una rejilla.
+
+> [!tip] Cómo saber si está hecho
+> Golpea la base con los nudillos: tiene que sonar hueco.
+</script>
+<script type="text/plain" id="s3"># Ordenar fotos por fecha
+
+Un script pequeño que reparte una carpeta de fotos en subcarpetas por mes. No borra nada: solo mueve.
+
+## Uso
+
+```bash
+python ordenar.py ~/Fotos/entrada
+```
+
+## El código
+
+```python
+from datetime import datetime
+from pathlib import Path
+import sys
+
+# Mueve cada foto a una carpeta con formato 2026-05
+carpeta = Path(sys.argv[1])
+for foto in list(carpeta.glob("*.jpg")):
+    fecha = datetime.fromtimestamp(foto.stat().st_mtime)
+    destino = carpeta / fecha.strftime("%Y-%m")
+    destino.mkdir(exist_ok=True)
+    foto.rename(destino / foto.name)
+```
+
+> [!note] Fecha del archivo
+> Usa la fecha de modificación (`st_mtime`), no la de los datos EXIF de la cámara.
+</script>
+<script src="vendor/marked.min.js"></script>
+<script src="vendor/purify.min.js"></script>
+<script src="vendor/highlight.min.js"></script>
+<script src="nucleo.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
