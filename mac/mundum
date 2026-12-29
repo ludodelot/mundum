@@ -1,0 +1,17 @@
+#!/bin/bash
+# Opens files, folders or piped text in Mundum.
+app=io.github.ludodelot.mundum
+if [ "${1:-}" = "-h" ] || [ "${1:-}" = "--help" ]; then
+  printf 'Usage: mundum [file or folder]...\n       command | mundum\n\nThe page refreshes and marks what changed when another program edits the file.\n'
+  exit 0
+fi
+if [ $# -eq 0 ]; then
+  [ -t 0 ] && exec open -b "$app"
+  dir=$(mktemp -d "${TMPDIR:-/tmp}/mundum.XXXXXX")
+  cat > "$dir/Piped text.md"
+  set -- "$dir/Piped text.md"
+fi
+for path in "$@"; do
+  [ -e "$path" ] || { echo "mundum: $path does not exist" >&2; exit 1; }
+done
+exec open -b "$app" -- "$@"
