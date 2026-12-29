@@ -15,6 +15,8 @@ $('#save').click();
 await until('saves only the ticked task, keeping CRLF and BOM', async () => await read('Real.md') === original.replace('- [ ] Bread', '- [x] Bread'));
 await mac({ do: 'write', id: dir + '/Real.md', text: '# Changed outside\n' });
 await until('reloads when another program changes the file', () => $('#doc h1')?.textContent === 'Changed outside');
+await until('marks what the other program changed', () => $('#doc h1').classList.contains('new') && !$('#changes').hidden);
+$('#changes-done').click();
 await mac({ do: 'read', id: '/etc/hosts' }).then(() => { throw Error('read a file nobody opened') }, () => log.push('ok   refuses files nobody opened'));
 await until('shows the folder', () => !$('#folder').hidden && $('#tree').textContent.includes('Sub folder'));
 $('#filter').value = 'other';

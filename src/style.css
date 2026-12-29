@@ -12,7 +12,7 @@
 --bg:light-dark(#fff,#16171c);--ink:light-dark(#191a20,#e9e9ec);--soft:light-dark(#5c5e69,#a5a7b3);
 --line:light-dark(#dcdde3,#34363f);--fill:light-dark(#f3f3f5,#202229);--desk:light-dark(#d9dbe1,#0c0d10);
 --pen:light-dark(#1f3fd6,#9db0ff);--side:light-dark(#1f3fd6,#17256f);--mark:light-dark(#ffec70,#6b5d00);
---ok:light-dark(#0b6b4f,#6fd3b0);--warn:light-dark(#a34700,#ffb27a);--bad:light-dark(#b3152f,#ff9aa8);
+--ok:light-dark(#0b6b4f,#6fd3b0);--new:light-dark(#dcf3e8,#17382c);--warn:light-dark(#a34700,#ffb27a);--bad:light-dark(#b3152f,#ff9aa8);
 --ui:"Instrument Sans",system-ui,sans-serif;--book:Literata,Georgia,serif;--mono:"JetBrains Mono",ui-monospace,Menlo,monospace;--size:18px}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
@@ -105,6 +105,12 @@ article hr{border:0;height:1px;background:var(--line);margin:2.8em 0}
 .notes{border-top:1px solid var(--line);padding-top:1.2em;margin-top:3em;font-size:.86em}
 sup a{text-decoration:none;font-family:var(--ui);padding:0 .15em}
 .empty{color:var(--soft)}
+/* What another program changed */
+.new,.cut,.cut-after{position:relative}
+.new{background:var(--new);box-shadow:0 0 0 .25em var(--new);border-radius:2px}
+.cut::before,.cut-after::after{content:"";position:absolute;left:0;right:0;top:-.45em;border-top:2px dashed var(--bad)}.cut-after::after{top:auto;bottom:-.45em}
+#changes{position:fixed;right:24px;bottom:24px;z-index:8;display:flex;align-items:center;gap:4px;padding:4px 6px 4px 18px;background:var(--bg);border:1px solid var(--line);border-radius:12px;box-shadow:0 14px 40px #0003}
+#changes span{margin-right:8px;font-weight:600}#changes button:hover{background:var(--fill)}
 
 [data-look=modern] article{font-family:var(--ui);line-height:1.62}
 [data-look=modern] article h1{font-weight:600;letter-spacing:-.035em}
@@ -124,8 +130,8 @@ sup a{text-decoration:none;font-family:var(--ui);padding:0 .15em}
 :root,:root[data-theme]{color-scheme:light}
 html,body,main{height:auto;overflow:visible}body{print-color-adjust:exact;-webkit-print-color-adjust:exact}
 #app,#app.closed,main,#work{display:block;height:auto;overflow:visible}
-aside,header,#tools,#src,#toast,.code button,button.noimg{display:none!important}
+aside,header,#tools,#src,#toast,#changes,.code button,button.noimg{display:none!important}
 body #view,[data-mode=edit] #view{display:block!important;overflow:visible;background:none;container-type:normal}
 body article,[data-look=page] article{max-width:none;min-height:0;margin:0;padding:0;box-shadow:none;font-size:11.5pt!important}
 article h1{font-size:2.4em!important}article h1,article h2,article h3{break-after:avoid}.call,.code,article tr,article img,article blockquote{break-inside:avoid}
-.code pre{white-space:pre-wrap}.scroll{overflow:visible}}
+.new{background:none;box-shadow:none}.cut::before,.cut-after::after{display:none}.code pre{white-space:pre-wrap}.scroll{overflow:visible}}

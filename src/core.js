@@ -58,7 +58,32 @@
   const baseName = path => path.split('/').pop().replace(/\.(md|markdown|mdown|mdx|txt)$/i, '').toLowerCase();
   const slug = s => s.toLowerCase().trim().replace(/[^\p{L}\p{N}\s_-]/gu, '').replace(/\s/g, '-');
 
-  const api = { outsideCode, splitFrontmatter, takeFootnotes, toggleTask, decodeText, encodeText, baseName, slug };
+  /* What changed between two lists of blocks: indexes of new blocks, and places where blocks disappeared without a replacement. */
+  function diff(before, after) {
+    let start = 0, endA = before.length, endB = after.length;
+    while (start < endA && start < endB && before[start] === after[start]) start++;
+    while (endA > start && endB > start && before[endA - 1] === after[endB - 1]) endA--, endB--;
+    const n = endA - start, m = endB - start, added = [], removedAt = [];
+    if (n * m > 4e6) { /* a rewrite of a huge file: compare by content only */
+      const old = new Set(before);
+      for (let j = start; j < endB; j++) if (!old.has(after[j])) added.push(j);
+      return { added, removedAt };
+    }
+    /* Longest common subsequence of the middle part */
+    const best = Array.from({ length: n + 1 }, () => new Uint16Array(m + 1));
+    for (let i = n - 1; i >= 0; i--) for (let j = m - 1; j >= 0; j--)
+      best[i][j] = before[start + i] === after[start + j] ? best[i + 1][j + 1] + 1 : Math.max(best[i + 1][j], best[i][j + 1]);
+    for (let i = 0, j = 0; i < n || j < m;) {
+      let gone = 0, fresh = 0;
+      while ((i < n || j < m) && !(i < n && j < m && before[start + i] === after[start + j]))
+        if (j < m && (i >= n || best[i][j + 1] >= best[i + 1][j])) { added.push(start + j++); fresh++ } else { i++; gone++ }
+      if (gone && !fresh) removedAt.push(start + j);
+      i++; j++;
+    }
+    return { added, removedAt };
+  }
+
+  const api = { outsideCode, splitFrontmatter, takeFootnotes, toggleTask, decodeText, encodeText, baseName, slug, diff };
   if (typeof module === 'object' && module.exports) module.exports = api;
   else globalThis.Core = api;
 })();

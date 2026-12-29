@@ -19,6 +19,7 @@ function draw() {
   const d = doc();
   Render.render(page, d, { onToggle: toggleTask, onCopy: code => copy(code, t('Code copied')) });
   headings = [...page.querySelectorAll('h1,h2,h3')];
+  d.before ? Changes.show(page, d.before) : Changes.hide(page);
   $('toc').replaceChildren(...headings.flatMap((h, i) => {
     if (h.tagName === 'H1') return [];
     const b = el('button', 'l' + h.tagName[1], h.textContent);
@@ -83,7 +84,7 @@ function show(i) {
 
 function setMode(m) { mode = m; drawFrame(); if (m === 'edit') source.focus({ preventScroll: true }) }
 const switchMode = () => setMode(mode === 'read' ? 'edit' : 'read');
-function toggleTask(n) { source.value = doc().text = Core.toggleTask(doc().text, n); draw() }
+function toggleTask(n) { doc().before = null; source.value = doc().text = Core.toggleTask(doc().text, n); draw() }
 function resize(step) { settings.size = Math.min(8, Math.max(-3, settings.size + step)); drawFrame() }
 
 let toastTimer;
@@ -164,6 +165,7 @@ async function reloadIfChanged() {
     if (await Files.lastModified(d.handle) !== d.modified) {
       const file = await d.handle.getFile(), content = Core.decodeText(await Files.readText(file));
       if (!changed(d)) {
+        if (doc() === d && content.text !== d.text) d.before ??= Changes.snapshot(page); /* until the person has seen the changes */
         Object.assign(d, content, { saved: content.text, modified: file.lastModified });
         if (doc() === d) { const caret = source.selectionStart; source.value = d.text; source.setSelectionRange(caret, caret); draw() }
       }
@@ -394,6 +396,8 @@ $('menu').onclick = () => app.classList.toggle('closed');
 $('aa').onclick = () => togglePopover($('pop').hidden);
 $('less').onclick = () => resize(-1);
 $('more').onclick = () => resize(1);
+$('changes-next').onclick = Changes.next;
+$('changes-done').onclick = () => { doc().before = null; Changes.hide(page) };
 onButton('docs', b => b.close ? closeDocument(+b.close) : show(+b.i));
 onButton('modes', b => setMode(b.v));
 onButton('looks', b => { settings.look = b.v; drawFrame() });
@@ -408,7 +412,7 @@ $('find').oninput = search;
 $('find').onkeydown = e => { if (e.key === 'Enter') nextHit(e.shiftKey ? -1 : 1) };
 
 let typing;
-source.oninput = () => { doc().text = source.value; clearTimeout(typing); typing = setTimeout(draw, 120) };
+source.oninput = () => { doc().text = source.value; doc().before = null; clearTimeout(typing); typing = setTimeout(draw, 120) };
 source.onscroll = () => {
   const range = source.scrollHeight - source.clientHeight;
   if (range > 0 && view.offsetParent) view.scrollTo({ top: source.scrollTop / range * (view.scrollHeight - view.clientHeight), behavior: 'instant' });

@@ -1,6 +1,6 @@
 /* Network first, and the local copy when offline, so nobody gets stuck on an old version. */
-const CACHE = 'mundum-3';
-const FILES = ['./', 'src/style.css', 'src/core.js', 'src/strings.js', 'src/samples.js', 'src/files.js', 'src/drafts.js', 'src/render.js', 'src/app.js',
+const CACHE = 'mundum-4';
+const FILES = ['./', 'src/style.css', 'src/core.js', 'src/strings.js', 'src/samples.js', 'src/files.js', 'src/drafts.js', 'src/render.js', 'src/changes.js', 'src/app.js',
   'vendor/marked.min.js', 'vendor/purify.min.js', 'vendor/highlight.min.js', 'icons/mundum.svg',
   'fonts/literata-latin-opsz-normal.woff2', 'fonts/literata-latin-opsz-italic.woff2',
   'fonts/instrument-sans-latin-wght-normal.woff2', 'fonts/jetbrains-mono-latin-wght-normal.woff2'];
