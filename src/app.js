@@ -14,11 +14,13 @@ try { Object.assign(settings, JSON.parse(localStorage.getItem('mundum-settings')
 
 /* ---------- Drawing ---------- */
 
-let headings = [];
+let headings = [], drawing = 0; /* how long the last drawing took */
 function draw() {
-  const d = doc();
+  const d = doc(), start = performance.now();
   Render.render(page, d, { onToggle: toggleTask, onCopy: code => copy(code, t('Code copied')) });
   headings = [...page.querySelectorAll('h1,h2,h3')];
+  page.classList.toggle('long', page.children.length > 300);
+  Folding.setUp(page, d);
   d.before ? Changes.show(page, d.before) : Changes.hide(page);
   $('toc').replaceChildren(...headings.flatMap((h, i) => {
     if (h.tagName === 'H1') return [];
@@ -33,6 +35,7 @@ function draw() {
   search();
   markCurrentHeading();
   reportState();
+  drawing = performance.now() - start;
 }
 
 /* Everything around the document: mode, look, text size and the list of documents. */
@@ -267,7 +270,10 @@ async function copy(text, message) {
 }
 
 async function copyFormatted() {
-  const copy = page.cloneNode(true), text = page.innerText;
+  const copy = page.cloneNode(true), closed = page.querySelectorAll('.folded');
+  closed.forEach(n => n.classList.remove('folded'));
+  const text = page.innerText;
+  closed.forEach(n => n.classList.add('folded'));
   copy.querySelectorAll('button').forEach(b => b.remove());
   copy.querySelectorAll('li.task input').forEach(x => x.replaceWith(x.checked ? '☑ ' : '☐ '));
   try {
@@ -314,13 +320,23 @@ function nextHit(step) {
   if (!hits.length) return;
   markHit(visited ? hit + step : hit);
   visited = true;
+  Folding.reveal(hits[hit].startContainer);
   view.scrollTo({ top: view.scrollTop + hits[hit].getBoundingClientRect().top - view.getBoundingClientRect().top - view.clientHeight / 3 });
+}
+/* In a long document the first jump lands near and lays out what is there; the second one lands on it. */
+function goTo(node) {
+  if (!node) return;
+  Folding.reveal(node);
+  if (!page.classList.contains('long')) return node.scrollIntoView();
+  node.scrollIntoView({ behavior: 'instant' });
+  requestAnimationFrame(() => node.scrollIntoView({ behavior: 'instant' }));
 }
 function focusSearch() { app.classList.remove('closed'); $('find').focus(); $('find').select() }
 
 function markCurrentHeading() {
   const top = view.getBoundingClientRect().top + 90;
-  const last = headings.findLastIndex(h => h.getBoundingClientRect().top < top);
+  let last = -1;
+  for (let a = 0, b = headings.length - 1; a <= b;) { const m = a + b >> 1; headings[m].getBoundingClientRect().top < top ? (last = m, a = m + 1) : b = m - 1 }
   for (const b of $('toc').children) b.classList.toggle('on', +b.dataset.i === last);
 }
 
@@ -359,7 +375,7 @@ async function followNote(target, section) {
     if (!note) return toast(t(Files.folder ? '“{0}” is not in the folder' : '“{0}” is not open', target));
     await load([note.handle]);
   }
-  if (section) headings.find(h => slug(h.textContent) === slug(section))?.scrollIntoView();
+  if (section) goTo(headings.find(h => slug(h.textContent) === slug(section)));
 }
 function followLink(event) {
   const a = event.target.closest('a');
@@ -372,7 +388,7 @@ function followLink(event) {
     const [target, section = ''] = decode(href).split('#');
     if (target) followNote(target, section);
     else if (section.startsWith('note-')) [...page.querySelectorAll('.notes li')].find(li => li.dataset.key === section.slice(5))?.scrollIntoView();
-    else [...page.querySelectorAll('h1,h2,h3,h4,h5,h6')].find(h => slug(h.textContent) === section)?.scrollIntoView();
+    else goTo([...page.querySelectorAll('h1,h2,h3,h4,h5,h6')].find(h => slug(h.textContent) === section));
   }
 }
 
@@ -404,7 +420,7 @@ onButton('looks', b => { settings.look = b.v; drawFrame() });
 onButton('langs', b => { settings.lang = b.v; setLanguage(b.v); show(current) });
 onButton('toc', b => {
   if (narrow()) { app.classList.add('closed'); if (mode === 'edit') setMode('read') }
-  headings[+b.i].scrollIntoView();
+  goTo(headings[+b.i]);
 });
 onButton('tools', b => insert(+b.i));
 $('tools').onmousedown = e => e.preventDefault(); /* keeps the selection in the editor */
@@ -412,7 +428,7 @@ $('find').oninput = search;
 $('find').onkeydown = e => { if (e.key === 'Enter') nextHit(e.shiftKey ? -1 : 1) };
 
 let typing;
-source.oninput = () => { doc().text = source.value; doc().before = null; clearTimeout(typing); typing = setTimeout(draw, 120) };
+source.oninput = () => { doc().text = source.value; doc().before = null; clearTimeout(typing); typing = setTimeout(draw, Math.max(120, drawing * 2)) };
 source.onscroll = () => {
   const range = source.scrollHeight - source.clientHeight;
   if (range > 0 && view.offsetParent) view.scrollTo({ top: source.scrollTop / range * (view.scrollHeight - view.clientHeight), behavior: 'instant' });

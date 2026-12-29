@@ -10,7 +10,7 @@ Abre un archivo Markdown y léelo como un documento bien hecho. El archivo sigue
 
 ## Qué hace
 
-- **Lee bien.** Tres estilos (Libro, Moderno y Hoja), tamaño ajustable, índice, búsqueda y modo oscuro.
+- **Lee bien.** Tres estilos (Libro, Moderno y Hoja), tamaño ajustable, índice, búsqueda, secciones que se pliegan y modo oscuro.
 - **Entiende tu Markdown.** Tablas, tareas, código con color, notas al pie, propiedades iniciales y la sintaxis de Obsidian: `[[enlaces]]`, `==resaltado==` y avisos `> [!note]`.
 - **Edita y guarda.** Escribes a un lado y ves el resultado al otro. En Chrome y Edge guarda en el archivo original; en Safari y Firefox descarga una copia.
 - **Enseña qué cambió.** Si otro programa o un agente de IA edita el archivo abierto, Mundum lo actualiza, marca lo nuevo y te lleva a cada cambio.

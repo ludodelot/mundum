@@ -70,6 +70,17 @@ article h1,article h2,article h3,article h4,article h5,article h6{line-height:1.
 article h1{font-size:clamp(30px,min(2.55em,9.5cqi),52px);line-height:1.06;letter-spacing:-.025em;margin-bottom:.5em}
 article h2{font-size:1.6em;margin:1.9em 0 .55em}article h3{font-size:1.24em;margin:1.6em 0 .4em}
 article h4,article h5,article h6{font-size:1.04em;margin:1.4em 0 .3em}
+.fold{position:absolute;left:0;top:.59em;translate:0 -50%;width:24px;height:28px;min-height:0;padding:0;border-radius:6px;opacity:0}
+.fold::before{content:"";position:absolute;left:8px;top:8px;width:7px;height:7px;border:solid var(--soft);border-width:0 2px 2px 0;transform:rotate(45deg)}
+article h1,article h2,article h3,article h4,article h5,article h6{position:relative}
+/* The arrow sits in the margin but inside the heading's box, so long documents do not clip it */
+article>h1,article>h2,article>h3,article>h4,article>h5,article>h6{margin-left:-26px;padding-left:26px}
+article :hover>.fold,.fold:focus-visible,.closed>.fold{opacity:1}.closed>.fold::before{top:10px;transform:rotate(-45deg)}.fold:hover{background:var(--fill)}
+.closed::after{content:"…";color:var(--soft);margin-left:.3em}
+@media(hover:none){.fold{opacity:.6}}
+@media screen{.folded{display:none}
+/* Long documents: only what is near the screen is laid out */
+.long>*{content-visibility:auto;contain-intrinsic-size:auto 6em;overflow-clip-margin:2em}.long>.folded{display:none}}
 article h1+p{font-size:1.18em;line-height:1.52;color:var(--soft)}
 article a{color:var(--pen);text-underline-offset:.18em;text-decoration-thickness:1px}
 article a.wiki{text-decoration-style:dotted;cursor:pointer}
@@ -130,8 +141,8 @@ sup a{text-decoration:none;font-family:var(--ui);padding:0 .15em}
 :root,:root[data-theme]{color-scheme:light}
 html,body,main{height:auto;overflow:visible}body{print-color-adjust:exact;-webkit-print-color-adjust:exact}
 #app,#app.closed,main,#work{display:block;height:auto;overflow:visible}
-aside,header,#tools,#src,#toast,#changes,.code button,button.noimg{display:none!important}
+aside,header,#tools,#src,#toast,#changes,.fold,.code button,button.noimg{display:none!important}
 body #view,[data-mode=edit] #view{display:block!important;overflow:visible;background:none;container-type:normal}
 body article,[data-look=page] article{max-width:none;min-height:0;margin:0;padding:0;box-shadow:none;font-size:11.5pt!important}
-article h1{font-size:2.4em!important}article h1,article h2,article h3{break-after:avoid}.call,.code,article tr,article img,article blockquote{break-inside:avoid}
-.new{background:none;box-shadow:none}.cut::before,.cut-after::after{display:none}.code pre{white-space:pre-wrap}.scroll{overflow:visible}}
+article h1{font-size:2.4em!important}article>h1,article>h2,article>h3,article>h4,article>h5,article>h6{margin-left:0;padding-left:0}article h1,article h2,article h3{break-after:avoid}.call,.code,article tr,article img,article blockquote{break-inside:avoid}
+.closed::after{display:none}.new{background:none;box-shadow:none}.cut::before,.cut-after::after{display:none}.code pre{white-space:pre-wrap}.scroll{overflow:visible}}

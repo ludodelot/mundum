@@ -27,6 +27,7 @@
   }
   function next() {
     at = (at + 1) % marks.length;
+    Folding.reveal(marks[at]);
     marks[at].scrollIntoView({ block: 'center' });
     $('changes-text').textContent = t('{0} of {1}', at + 1, marks.length);
   }

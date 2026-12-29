@@ -26,6 +26,7 @@
     '1 file': '1 archivo', '{0} files': '{0} archivos', '{0} of {1}': '{0} de {1}', 'No results': 'Sin resultados', '{0} of {1}. Enter for the next one': '{0} de {1}. Intro para el siguiente',
     'This browser cannot search here': 'Este navegador no permite buscar aquí',
     'Unsaved changes': 'Cambios sin guardar', 'Recovered your unsaved work': 'Recuperado lo que no habías guardado',
+    'Fold or unfold {0}': 'Plegar o desplegar {0}', 'Click to fold. Option-click to fold every section of this level': 'Pulsa para plegar. Con Opción, pliega todas las secciones de este nivel',
     '1 change': '1 cambio', '{0} changes': '{0} cambios', 'Next': 'Siguiente', 'Got it': 'Entendido',
     'Saved': 'Guardado', 'Downloaded with your changes': 'Descargado con tus cambios', 'Could not save. Your text is still here': 'No se pudo guardar. Tu texto sigue aquí',
     '“{0}” is not in the folder': '«{0}» no está en la carpeta', '“{0}” is not open': '«{0}» no está abierto', 'Markdown, text and images': 'Markdown, texto e imágenes',
