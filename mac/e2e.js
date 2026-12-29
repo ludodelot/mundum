@@ -1,8 +1,9 @@
 // Runs inside the app (see mac/e2e.sh). `dir` is a temporary folder with real files.
-const $ = s => document.querySelector(s), log = [], mac = m => webkit.messageHandlers.mac.postMessage(m);
+const $ = s => document.querySelector(s), mac = m => webkit.messageHandlers.mac.postMessage(m), ok = what => mac({ do: 'log', text: 'ok   ' + what });
+await ok('starts');
 const until = async (what, test) => {
-  for (let i = 0; i < 100; i++) { if (await test()) return log.push('ok   ' + what); await new Promise(r => setTimeout(r, 50)) }
-  throw Error('did not happen: ' + what + '\n' + log.join('\n'));
+  for (let i = 0; i < 100; i++) { if (await test()) return ok(what); await new Promise(r => setTimeout(r, 50)) }
+  throw Error('did not happen: ' + what);
 };
 const read = async f => new TextDecoder('utf-8', { ignoreBOM: true }).decode(Uint8Array.from(atob((await mac({ do: 'read', id: dir + '/' + f })).bytes), c => c.charCodeAt(0)));
 const original = await read('Real.md');
@@ -26,7 +27,7 @@ await until('draws a long file', () => document.querySelectorAll('#doc h2').leng
 await until('jumps to a far section', () => { const y = [...document.querySelectorAll('#doc h2')][500].getBoundingClientRect().top - $('#view').getBoundingClientRect().top; return y > -5 && y < 60 });
 [...document.querySelectorAll('#doc h2')][500].querySelector('.fold').click();
 await until('folds a section', () => [...document.querySelectorAll('#doc h2')][500].nextElementSibling.offsetHeight === 0);
-await mac({ do: 'read', id: '/etc/hosts' }).then(() => { throw Error('read a file nobody opened') }, () => log.push('ok   refuses files nobody opened'));
+await mac({ do: 'read', id: '/etc/hosts' }).then(() => { throw Error('read a file nobody opened') }, () => ok('refuses files nobody opened'));
 await until('shows the folder', () => !$('#folder').hidden && $('#tree').textContent.includes('Sub folder'));
 $('#filter').value = 'other';
 $('#filter').dispatchEvent(new Event('input'));
@@ -37,4 +38,4 @@ await new Promise(r => setTimeout(r, 2500));
 $('#src').value += '\nNot saved yet';
 $('#src').dispatchEvent(new Event('input'));
 if (!await Mundum.keepDrafts()) throw Error('drafts could not be stored');
-return log.join('\n');
+return 'ok   keeps unsaved work';

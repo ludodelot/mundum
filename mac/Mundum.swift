@@ -290,6 +290,11 @@ final class App: NSObject, NSApplicationDelegate, NSWindowDelegate, WKScriptMess
                 UserDefaults.standard.set(p["open"] as? [String] ?? [], forKey: "open")
                 UserDefaults.standard.set(id, forKey: "current")
                 reply(nil, nil)
+            #if E2E
+            case "log":
+                print(String(format: "%5.1fs", Date().timeIntervalSince(started)), p["text"] as? String ?? "")
+                reply(nil, nil)
+            #endif
             default:
                 reply(nil, "Unknown action")
             }
@@ -391,6 +396,8 @@ final class App: NSObject, NSApplicationDelegate, NSWindowDelegate, WKScriptMess
 }
 
 #if E2E
+let started = Date()
+setlinebuf(stdout)
 // Test builds only: runs a script in the page, prints its result and takes a screenshot.
 extension App {
     func e2e() {
