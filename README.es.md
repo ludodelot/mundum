@@ -36,6 +36,13 @@ cd mundum && ./mac/build.sh --install
 
 Después, haz clic derecho en un `.md` y elige **Abrir con > Mundum**. La app guarda en el archivo original, abre carpetas enteras con sus imágenes y se actualiza sola cuando otro programa cambia el documento.
 
+Si usas Homebrew, el instalador añade también el comando `mundum`:
+
+```bash
+mundum plan.md          # abre un archivo o una carpeta entera
+git log -5 | mundum     # lee el resultado de cualquier comando
+```
+
 ### Desde el navegador
 
 En Chrome o Edge, abre Mundum y pulsa el icono de instalar de la barra de direcciones. Funciona sin conexión.
@@ -72,10 +79,9 @@ npm test    # necesita Node 20 o posterior
 | `src/style.css` | La app, los tres estilos y la impresión |
 | `vendor/`, `fonts/` | Librerías y tipografías, con sus licencias |
 
-## Lo que falta
+## Lo que viene
 
-- Escribir directamente sobre el texto con formato, sin panel de Markdown
-- Exportar a `.docx` con plantillas
+[ROADMAP.md](ROADMAP.md) (en inglés) recoge lo que la gente pide a las apps de Markdown, lo que Mundum ya resuelve y lo que falta.
 
 Si quieres ayudar, empieza por [CONTRIBUTING.md](CONTRIBUTING.md).
 

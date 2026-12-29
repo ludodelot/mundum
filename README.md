@@ -36,6 +36,13 @@ cd mundum && ./mac/build.sh --install
 
 Then right-click any `.md` file and choose **Open With > Mundum**. The app saves to the original file, opens whole folders with their images, and refreshes when another program changes the document.
 
+If you use Homebrew, the installer also adds a `mundum` command:
+
+```bash
+mundum plan.md          # open a file, or a whole folder
+git log -5 | mundum     # read the output of any command
+```
+
 There is no ready-made download yet, because the app is not notarized by Apple. Building it on your own Mac takes one command.
 
 ### From the browser
@@ -74,10 +81,9 @@ npm test    # needs Node 20 or later
 | `mac/` | The Mac app, its installer and its end-to-end test |
 | `vendor/`, `fonts/` | Libraries and typefaces, with their licences |
 
-## What is missing
+## What comes next
 
-- Writing directly on the formatted text, without the Markdown pane
-- Exporting to `.docx` with templates
+[ROADMAP.md](ROADMAP.md) lists what people ask of Markdown apps, what Mundum already does about it, and what is missing.
 
 To help, start with [CONTRIBUTING.md](CONTRIBUTING.md).
 
