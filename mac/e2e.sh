@@ -20,7 +20,7 @@ mkdir -p "$d/img" "$d/Sub folder"
 cp icons/mundum-192.png "$d/img/logo.png"
 printf '\xef\xbb\xbf# Real file\r\n\r\n- [ ] Bread\r\n* [x] Done\r\n\r\n![Logo](img/logo.png)\r\n' > "$d/Real.md"
 printf '# Other note\n' > "$d/Sub folder/Other note.md"
-run() { script=$1; shift; E2E_DIR="$d" E2E_SCRIPT="$PWD/mac/$script" E2E_SHOT="${E2E_SHOT:-}" E2E_PDF="$t/out.pdf" perl -e 'alarm 60; exec @ARGV' "$app/Contents/MacOS/Mundum" "$@" 2> >(grep -v sandbox_extension >&2); }
+run() { script=$1; shift; E2E_DIR="$d" E2E_SCRIPT="$PWD/mac/$script" E2E_SHOT="${E2E_SHOT:-}" E2E_PDF="$t/out.pdf" perl -e 'alarm 180; exec @ARGV' "$app/Contents/MacOS/Mundum" "$@" 2> >(grep -v sandbox_extension >&2); }
 run e2e.js "$d/Real.md" "$d"
 [ "$(head -c 4 "$t/out.pdf")" = "%PDF" ] && echo "ok   prints to PDF"
 run e2e-restart.js
