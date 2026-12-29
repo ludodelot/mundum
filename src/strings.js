@@ -25,6 +25,7 @@
     'Reading the folder…': 'Leyendo la carpeta…', 'Could not open the folder': 'No se pudo abrir la carpeta',
     '1 file': '1 archivo', '{0} files': '{0} archivos', '{0} of {1}': '{0} de {1}', 'No results': 'Sin resultados', '{0} of {1}. Enter for the next one': '{0} de {1}. Intro para el siguiente',
     'This browser cannot search here': 'Este navegador no permite buscar aquí',
+    'Unsaved changes': 'Cambios sin guardar', 'Recovered your unsaved work': 'Recuperado lo que no habías guardado',
     'Saved': 'Guardado', 'Downloaded with your changes': 'Descargado con tus cambios', 'Could not save. Your text is still here': 'No se pudo guardar. Tu texto sigue aquí',
     '“{0}” is not in the folder': '«{0}» no está en la carpeta', '“{0}” is not open': '«{0}» no está abierto', 'Markdown, text and images': 'Markdown, texto e imágenes',
   };

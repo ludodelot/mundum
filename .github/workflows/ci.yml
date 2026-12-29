@@ -19,7 +19,6 @@ jobs:
     runs-on: macos-latest
     steps:
       - uses: actions/checkout@v7
-      - run: ./mac/build.sh
       - run: ./mac/e2e.sh
   deploy:
     if: github.event_name == 'push' && !github.event.repository.private
