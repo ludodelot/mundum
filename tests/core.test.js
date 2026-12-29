@@ -62,3 +62,13 @@ test('formulas are not confused with money', () => {
   inline('$' + 'a '.repeat(50000)); block('$$' + 'a\n'.repeat(50000));
   assert.ok(Date.now() - start < 500);
 });
+
+test('long texts parsed in pieces give the same page', () => {
+  const marked = require('../vendor/marked.min.js'), filler = 'Some words with a [link][far].\n\n'.repeat(260);
+  for (const open of ['', '```js\na\n\n', '~~~~\n~~~\n\n', '<!-- a\n\n', '<pre>\n\n', '<script>\n</pre>\n\n', '- item\n\n  ```\n\n', '> quote\n\n']) {
+    for (const close of ['', '```\n\n', '~~~~\n\n', '-->\n\n', '</pre>\n\n', '</script>\n\n']) {
+      const text = '# Title\n\n' + open + filler + '[far]: https://a.b\n\n' + close + filler + '## End\n\n' + filler;
+      assert.ok(Core.parseMarkdown(marked, text) === marked.parse(text), JSON.stringify([open, close]));
+    }
+  }
+});
