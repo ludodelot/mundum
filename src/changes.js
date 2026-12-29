@@ -1,10 +1,10 @@
 /* Shows what another program changed in the open document: marks the new parts and walks through them. */
 (() => {
   const { t } = Strings, $ = id => document.getElementById(id);
-  const BLOCKS = 'h1,h2,h3,h4,h5,h6,p,li,tr,.code,.props>div';
+  const BLOCKS = 'h1,h2,h3,h4,h5,h6,p,li,tr,.code,div.math,.props>div';
 
   /* The text of one block, without nested lists, buttons or image placeholders, which come and go on their own. */
-  const textOf = node => [...node.childNodes].map(n => n.nodeType === 3 ? n.data : n.nodeType !== 1 || n.matches('ul,ol,button,.noimg') ? '' : n.type === 'checkbox' ? (n.checked ? '[x]' : '[ ]') : textOf(n)).join('');
+  const textOf = node => [...node.childNodes].map(n => n.nodeType === 3 ? n.data : n.nodeType !== 1 || n.matches('ul,ol,button,.noimg') ? '' : n.dataset.tex != null ? n.dataset.tex : n.type === 'checkbox' ? (n.checked ? '[x]' : '[ ]') : textOf(n)).join('');
   const blocks = page => [...page.querySelectorAll(BLOCKS)].filter(n => !(n.tagName === 'P' && n.closest('li')));
   const snapshot = page => blocks(page).map(n => n.tagName + ' ' + textOf(n).replace(/\s+/g, ' ').trim());
 

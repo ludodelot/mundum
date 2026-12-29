@@ -83,7 +83,14 @@
     return { added, removedAt };
   }
 
-  const api = { outsideCode, splitFrontmatter, takeFootnotes, toggleTask, decodeText, encodeText, baseName, slug, diff };
+  /* $x^2$ is a formula, but "$5 and $10" is money: no spaces inside the signs, no digit after the last one. */
+  const MATH = {
+    block: /^\$\$[ \t]*\n?((?:(?!\$\$)[\s\S])+?)\n?[ \t]*\$\$[ \t]*(?:\n|$)/,
+    display: /^\$\$(?!\s)((?:(?!\$\$)[^\n])+?)\$\$/,
+    inline: /^\$(?![\s$])((?:\\.|[^\\$\n])*?(?:\\.|[^\\$\s]))\$(?!\d)/,
+  };
+
+  const api = { outsideCode, splitFrontmatter, takeFootnotes, toggleTask, decodeText, encodeText, baseName, slug, diff, MATH };
   if (typeof module === 'object' && module.exports) module.exports = api;
   else globalThis.Core = api;
 })();

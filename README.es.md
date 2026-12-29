@@ -11,7 +11,7 @@ Abre un archivo Markdown y léelo como un documento bien hecho. El archivo sigue
 ## Qué hace
 
 - **Lee bien.** Tres estilos (Libro, Moderno y Hoja), tamaño ajustable, índice, búsqueda, secciones que se pliegan y modo oscuro.
-- **Entiende tu Markdown.** Tablas, tareas, código con color, notas al pie, propiedades iniciales y la sintaxis de Obsidian: `[[enlaces]]`, `==resaltado==` y avisos `> [!note]`.
+- **Entiende tu Markdown.** Tablas, tareas, código con color, notas al pie, fórmulas `$x^2$`, propiedades iniciales y la sintaxis de Obsidian: `[[enlaces]]`, `==resaltado==` y avisos `> [!note]`.
 - **Edita y guarda.** Escribes a un lado y ves el resultado al otro. En Chrome y Edge guarda en el archivo original; en Safari y Firefox descarga una copia.
 - **Enseña qué cambió.** Si otro programa o un agente de IA edita el archivo abierto, Mundum lo actualiza, marca lo nuevo y te lleva a cada cambio.
 - **Sale a otros sitios.** PDF desde el diálogo de impresión, o copiado con formato para pegarlo en Word o en un correo.
@@ -81,4 +81,4 @@ Si quieres ayudar, empieza por [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Licencia
 
-[MIT](LICENSE). Incluye [marked](https://github.com/markedjs/marked), [DOMPurify](https://github.com/cure53/DOMPurify) y [highlight.js](https://github.com/highlightjs/highlight.js), y las tipografías Literata, Instrument Sans y JetBrains Mono, cada una con su propia licencia.
+[MIT](LICENSE). Incluye [marked](https://github.com/markedjs/marked), [DOMPurify](https://github.com/cure53/DOMPurify), [highlight.js](https://github.com/highlightjs/highlight.js) y [KaTeX](https://github.com/KaTeX/KaTeX), y las tipografías Literata, Instrument Sans y JetBrains Mono, cada una con su propia licencia.
