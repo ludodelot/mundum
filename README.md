@@ -1,79 +1,84 @@
-![Mundum: abre tu Markdown y léelo como un documento bien hecho](docs/portada.png)
+![Mundum: open your Markdown and read it as a well-made document](docs/cover.png)
 
 # Mundum
 
-Abre un archivo Markdown y léelo como un documento bien hecho. El archivo sigue siendo tuyo: un `.md` normal, en tu disco. *Mundum* es «limpio, cuidado, elegante» en latín.
+Open a Markdown file and read it as a well-made document. The file stays yours: a plain `.md` on your disk. *Mundum* is Latin for "clean, neat, elegant".
 
-**[Abrir Mundum](https://ludodelot.github.io/mundum/)** · [English](README.en.md)
+**[Open Mundum](https://ludodelot.github.io/mundum/)** · [Español](README.es.md)
 
-![Un documento abierto en Mundum, con el índice a la izquierda](docs/lectura.png)
+![A document open in Mundum, with the outline on the left](docs/reading.png)
 
-## Qué hace
+## What it does
 
-- **Lee bien.** Tres estilos (Libro, Moderno y Hoja), tamaño ajustable, índice, búsqueda y modo oscuro.
-- **Entiende tu Markdown.** Tablas, tareas, código con color, notas al pie, propiedades iniciales y la sintaxis de Obsidian: `[[enlaces]]`, `==resaltado==` y avisos `> [!note]`.
-- **Edita y guarda.** Escribes a un lado y ves el resultado al otro. En Chrome y Edge guarda en el archivo original; en Safari y Firefox descarga una copia.
-- **Sale a otros sitios.** PDF desde el diálogo de impresión, o copiado con formato para pegarlo en Word o en un correo.
-- **Respeta el archivo.** Marcar una tarea cambia un solo carácter. Si el archivo cambió en el disco mientras lo tenías abierto, avisa antes de reemplazarlo.
+- **Reads well.** Three looks (Book, Modern and Page), adjustable text size, an outline, search and dark mode.
+- **Understands your Markdown.** Tables, tasks, highlighted code, footnotes, front matter and Obsidian's syntax: `[[links]]`, `==highlights==` and `> [!note]` callouts.
+- **Edits and saves.** Write on one side and see the result on the other. Chrome, Edge and the Mac app save to the original file. Safari and Firefox download a copy.
+- **Goes elsewhere.** Save a PDF from the print dialog, or copy with formatting and paste into Word or an email.
+- **Leaves your file alone.** Opening never changes it, and ticking a task changes one character. If the file changed on disk while you were editing, Mundum asks before replacing it.
+- **Speaks English and Spanish.** It follows your system language, and you can switch under **Aa**.
 
-## Privacidad
+## Privacy
 
-Tus documentos no salen del navegador. No hay servidor, cuentas ni analítica. Las fuentes y las librerías van dentro del proyecto, y las imágenes de internet solo se cargan si las pulsas.
+Your documents never leave your computer. There is no server, no account and no analytics. Fonts and libraries ship with the project, and images hosted on the web load only when you click them.
 
-## Instalarlo
+## Install
 
-### App para Mac
+### Mac app
 
-Necesita macOS 14 y las herramientas de línea de comandos de Apple (`xcode-select --install`).
+You need macOS 14 and Apple's command line tools (`xcode-select --install`).
 
 ```bash
 git clone https://github.com/ludodelot/mundum.git
-cd mundum && ./mac/construir.sh --instalar
+cd mundum && ./mac/build.sh --install
 ```
 
-Después, haz clic derecho en un `.md` y elige **Abrir con > Mundum**. La app guarda en el archivo original, abre carpetas enteras con sus imágenes y se actualiza sola cuando otro programa cambia el documento.
+Then right-click any `.md` file and choose **Open With > Mundum**. The app saves to the original file, opens whole folders with their images, and refreshes when another program changes the document.
 
-### Desde el navegador
+There is no ready-made download yet, because the app is not notarized by Apple. Building it on your own Mac takes one command.
 
-En Chrome o Edge, abre Mundum y pulsa el icono de instalar de la barra de direcciones. Funciona sin conexión.
+### From the browser
 
-## Atajos
+In Chrome or Edge, open Mundum and click the install icon in the address bar. It works offline.
 
-| Tecla | Acción |
+## Shortcuts
+
+| Key | Action |
 |---|---|
-| ⌘O | Abrir archivos |
-| ⌘E | Cambiar entre leer y editar |
-| ⌘S | Guardar |
-| ⌘F | Buscar en el documento |
-| ⌘B, ⌘I | Negrita y cursiva al editar |
+| ⌘O | Open files |
+| ⌘E | Switch between reading and editing |
+| ⌘S | Save |
+| ⌘F | Find in the document |
+| ⌘B, ⌘I | Bold and italic while editing |
 
-En Windows y Linux, usa Ctrl. También puedes arrastrar archivos a la ventana o pegar texto.
+On Windows and Linux, use Ctrl. You can also drop files on the window or paste text.
 
-## Desarrollo
+## Development
 
-No hay compilación ni dependencias que instalar.
+There is nothing to compile and nothing to install.
 
 ```bash
-npm start   # http://localhost:8000 (necesita Python 3)
-npm test    # necesita Node 20 o posterior
+npm start   # http://localhost:8000 (needs Python 3)
+npm test    # needs Node 20 or later
 ```
 
-| Archivo | Contenido |
+| Path | What it holds |
 |---|---|
-| `nucleo.js` | Funciones de texto, con pruebas |
-| `app.js` | Interfaz, apertura y guardado |
-| `mac/` | La app para Mac, su instalador y su prueba con archivos reales |
-| `estilo.css` | La app, los tres estilos y la impresión |
-| `vendor/`, `fuentes/` | Librerías y tipografías, con sus licencias |
+| `src/core.js` | Text functions, with tests |
+| `src/render.js` | From Markdown to the page you read |
+| `src/files.js` | Files, folders and images |
+| `src/app.js` | The interface, opening and saving |
+| `src/strings.js` | English and Spanish text |
+| `src/style.css` | The app, the three looks and printing |
+| `mac/` | The Mac app, its installer and its end-to-end test |
+| `vendor/`, `fonts/` | Libraries and typefaces, with their licences |
 
-## Lo que falta
+## What is missing
 
-- Escribir directamente sobre el texto con formato, sin panel de Markdown
-- Exportar a `.docx` con plantillas
-- Interfaz en inglés
+- Writing directly on the formatted text, without the Markdown pane
+- Exporting to `.docx` with templates
 
-Si quieres ayudar, empieza por [CONTRIBUTING.md](CONTRIBUTING.md).
+To help, start with [CONTRIBUTING.md](CONTRIBUTING.md).
 
-## Licencia
+## Licence
 
-[MIT](LICENSE). Incluye [marked](https://github.com/markedjs/marked), [DOMPurify](https://github.com/cure53/DOMPurify) y [highlight.js](https://github.com/highlightjs/highlight.js), y las tipografías Literata, Instrument Sans y JetBrains Mono, cada una con su propia licencia.
+[MIT](LICENSE). Mundum includes [marked](https://github.com/markedjs/marked), [DOMPurify](https://github.com/cure53/DOMPurify) and [highlight.js](https://github.com/highlightjs/highlight.js), and the Literata, Instrument Sans and JetBrains Mono typefaces, each under its own licence.

@@ -1,0 +1,12 @@
+name: Bug
+description: Something does not work or looks wrong
+labels: [bug]
+body:
+  - type: textarea
+    attributes: { label: What happened, description: And what you expected instead }
+    validations: { required: true }
+  - type: textarea
+    attributes: { label: Markdown that reproduces it, description: Please do not paste private text, render: markdown }
+  - type: input
+    attributes: { label: Where, placeholder: Mac app, Chrome 143, Firefox… }
+    validations: { required: true }
