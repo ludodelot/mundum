@@ -32,3 +32,19 @@ test('names and anchors with accents', () => {
   assert.equal(Core.baseName('notas/Pan de Aceite.md'), 'pan de aceite');
   assert.equal(Core.slug('¿Qué hacemos primero?'), 'qué-hacemos-primero');
 });
+
+test('finds added, replaced, moved and removed blocks', () => {
+  const d = (a, b) => Core.diff([...a], [...b]);
+  assert.deepEqual(d('abc', 'abc'), { added: [], removedAt: [] });
+  assert.deepEqual(d('abc', 'abxc'), { added: [2], removedAt: [] });
+  assert.deepEqual(d('abc', 'axc'), { added: [1], removedAt: [] });
+  assert.deepEqual(d('abc', 'ac'), { added: [], removedAt: [1] });
+  assert.deepEqual(d('abc', 'ab'), { added: [], removedAt: [2] });
+  assert.deepEqual(d('', 'ab'), { added: [0, 1], removedAt: [] });
+  assert.deepEqual(d('abcdef', 'xbcdfy'), { added: [0, 5], removedAt: [4] });
+});
+test('comparing a rewritten huge file stays fast', () => {
+  const list = (n, p) => Array.from({ length: n }, (_, i) => p + i), start = Date.now();
+  assert.equal(Core.diff(list(20000, 'a'), list(20000, 'b')).added.length, 20000);
+  assert.ok(Date.now() - start < 1000);
+});

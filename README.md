@@ -13,6 +13,7 @@ Open a Markdown file and read it as a well-made document. The file stays yours: 
 - **Reads well.** Three looks (Book, Modern and Page), adjustable text size, an outline, search and dark mode.
 - **Understands your Markdown.** Tables, tasks, highlighted code, footnotes, front matter and Obsidian's syntax: `[[links]]`, `==highlights==` and `> [!note]` callouts.
 - **Edits and saves.** Write on one side and see the result on the other. Chrome, Edge and the Mac app save to the original file. Safari and Firefox download a copy.
+- **Shows what changed.** When another program or an AI agent edits the open file, Mundum refreshes it, marks the new parts and takes you to each one.
 - **Goes elsewhere.** Save a PDF from the print dialog, or copy with formatting and paste into Word or an email.
 - **Keeps unsaved work.** Close the window or lose power: what you had not saved is there when you come back.
 - **Leaves your file alone.** Opening never changes it, and ticking a task changes one character. If the file changed on disk while you were editing, Mundum asks before replacing it.
