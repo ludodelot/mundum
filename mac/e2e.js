@@ -23,4 +23,7 @@ $('#filter').dispatchEvent(new Event('input'));
 await until('opens a note from a subfolder', () => $('#doc h1')?.textContent === 'Other note');
 await mac({ do: 'print' });
 await new Promise(r => setTimeout(r, 2500));
+$('#src').value += '\nNot saved yet';
+$('#src').dispatchEvent(new Event('input'));
+if (!await Mundum.keepDrafts()) throw Error('drafts could not be stored');
 return log.join('\n');

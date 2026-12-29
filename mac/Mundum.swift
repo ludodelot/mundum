@@ -70,6 +70,7 @@ final class App: NSObject, NSApplicationDelegate, NSWindowDelegate, WKScriptMess
     func applicationDidFinishLaunching(_ n: Notification) {
         NSWindow.allowsAutomaticWindowTabbing = false
         NSApp.mainMenu = menuBar()
+        UserDefaults.standard.register(defaults: ["WebContinuousSpellCheckingEnabled": true])
         let config = WKWebViewConfiguration()
         config.setURLSchemeHandler(Resources(), forURLScheme: "mundum")
         config.userContentController.addScriptMessageHandler(self, contentWorld: .page, name: "mac")
@@ -98,15 +99,33 @@ final class App: NSObject, NSApplicationDelegate, NSWindowDelegate, WKScriptMess
     func application(_ app: NSApplication, open urls: [URL]) { open(urls) }
     func applicationSupportsSecureRestorableState(_ app: NSApplication) -> Bool { true }
     func applicationShouldTerminateAfterLastWindowClosed(_ app: NSApplication) -> Bool { true }
-    func applicationShouldTerminate(_ app: NSApplication) -> NSApplication.TerminateReply { canClose() ? .terminateNow : .terminateCancel }
     func windowShouldClose(_ v: NSWindow) -> Bool {
-        guard canClose() else { return false }
-        unsaved = 0
-        return true
+        NSApp.terminate(nil)
+        return false
     }
 
-    func canClose() -> Bool {
-        guard unsaved > 0 else { return true }
+    /// Unsaved work is stored as drafts, so quitting only asks when that fails or takes too long.
+    func applicationShouldTerminate(_ app: NSApplication) -> NSApplication.TerminateReply {
+        guard unsaved > 0 else { return .terminateNow }
+        var answered = false
+        func answer(_ kept: Bool) {
+            if answered { return }
+            answered = true
+            app.reply(toApplicationShouldTerminate: kept || confirmLoss())
+        }
+        web.callAsyncJavaScript("return await Mundum.keepDrafts()", arguments: [:], in: nil, in: .page) { r in answer((try? r.get()) as? Bool == true) }
+        let timeout = Timer(timeInterval: 3, repeats: false) { _ in answer(false) }
+        RunLoop.main.add(timeout, forMode: .common)
+        return .terminateLater
+    }
+
+    /// If the page crashes it loads again and recovers the drafts.
+    func webViewWebContentProcessDidTerminate(_ w: WKWebView) {
+        ready = false
+        w.load(URLRequest(url: URL(string: "mundum://app/")!))
+    }
+
+    func confirmLoss() -> Bool {
         let a = NSAlert()
         a.messageText = unsaved == 1 ? t("One document has unsaved changes", "Hay un documento con cambios sin guardar")
             : t("\(unsaved) documents have unsaved changes", "Hay \(unsaved) documentos con cambios sin guardar")

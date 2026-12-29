@@ -9,7 +9,7 @@ For a bug, include your browser (or "Mac app") and a piece of Markdown that repr
 1. Run `npm test`.
 2. If you change `src/core.js`, add a test in `tests/`.
 3. If you change the interface, check it in light mode, in dark mode and at 375 px wide.
-4. If you change `mac/` or `src/files.js`, run `./mac/build.sh && ./mac/e2e.sh` on a Mac.
+4. If you change `mac/` or `src/files.js`, run `./mac/e2e.sh` on a Mac.
 
 ## Rules of the project
 

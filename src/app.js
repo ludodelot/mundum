@@ -43,16 +43,31 @@ function drawFrame() {
   for (const [id, value] of [['modes', mode], ['looks', settings.look], ['langs', Strings.lang]])
     for (const b of $(id).children) b.setAttribute('aria-pressed', b.dataset.v === value);
   page.style.fontSize = settings.size ? `calc(var(--size)*${settings.look === 'page' ? .92 : 1} + ${settings.size}px)` : '';
-  $('docs').innerHTML = docs.map((d, i) => {
-    const close = escape(t('Close {0}', d.name));
-    return `<div><button data-i="${i}" aria-current="${i === current}">${escape(d.name)}</button><button data-close="${i}" aria-label="${close}" title="${close}">×</button></div>`;
-  }).join('');
-  $('samples-note').hidden = !docs.some(d => d.sample);
+  drawDocuments();
   try { localStorage.setItem('mundum-settings', JSON.stringify(settings)) } catch {}
 }
 
+function drawDocuments() {
+  $('docs').innerHTML = docs.map((d, i) => {
+    const close = escape(t('Close {0}', d.name));
+    return `<div><button data-i="${i}" aria-current="${i === current}">${changed(d) ? `<i role="img" aria-label="${escape(t('Unsaved changes'))}"></i>` : ''}${escape(d.name)}</button><button data-close="${i}" aria-label="${close}" title="${close}">×</button></div>`;
+  }).join('');
+  $('samples-note').hidden = !docs.some(untouchedSample);
+}
+
+/* Unsaved work is stored a moment after each change. */
+let draftsSafe = true, drafting;
+async function keepDrafts() {
+  clearTimeout(drafting);
+  try { await Drafts.keep(docs); return draftsSafe = true } catch { return draftsSafe = false }
+}
+
 function reportState() {
+  if ($('save').hidden === changed(doc())) drawDocuments();
   $('save').hidden = !standalone || !changed(doc());
+  if (docs.some(changed)) draftsSafe = false;
+  clearTimeout(drafting);
+  drafting = setTimeout(keepDrafts, 300);
   native?.({ do: 'state', unsaved: docs.filter(changed).length, id: doc().handle?.id, name: doc().name, open: docs.map(d => d.handle?.id).filter(Boolean) }).catch(() => {});
 }
 
@@ -79,7 +94,7 @@ function toast(message) {
   toastTimer = setTimeout(() => $('toast').hidden = true, 2600);
 }
 
-const sampleDocs = () => Samples[Strings.lang].map(s => ({ ...s, sample: s.text }));
+const sampleDocs = () => Samples[Strings.lang].map(s => ({ ...s, saved: s.text, sample: s.text }));
 const untouchedSample = d => d.sample !== undefined && d.text === d.sample;
 function setLanguage(lang) {
   Strings.use(lang);
@@ -216,6 +231,9 @@ async function save() {
   const d = doc(), data = Core.encodeText(d), text = d.text;
   if (!standalone) return;
   try {
+    /* A recovered document needs permission again, and its file may be gone. */
+    if (d.handle?.queryPermission && await d.handle.queryPermission({ mode: 'readwrite' }) !== 'granted') await d.handle.requestPermission({ mode: 'readwrite' });
+    if (d.handle && native) try { await Files.lastModified(d.handle) } catch { d.handle = null }
     if (!d.handle && native) { const id = await native({ do: 'saveAs', name: d.name }); if (!id) return; d.handle = Files.nativeHandle(id); d.modified = null }
     if (!d.handle && window.showSaveFilePicker) { d.handle = await showSaveFilePicker({ suggestedName: d.name, types: [{ description: 'Markdown', accept: { 'text/markdown': ['.md'] } }] }); d.modified = null }
     if (d.handle) {
@@ -429,14 +447,20 @@ addEventListener('keydown', e => {
   const action = { e: switchMode, o: pickFiles, s: save, f: standalone && focusSearch, b: e.target === source && (() => insert(0)), i: e.target === source && (() => insert(1)) }[key];
   if (action) { e.preventDefault(); action() }
 });
-addEventListener('beforeunload', e => { if (standalone && docs.some(changed)) e.preventDefault() });
+addEventListener('beforeunload', e => { if (standalone && !draftsSafe && docs.some(changed)) { keepDrafts(); e.preventDefault() } });
 
 /* ---------- Start ---------- */
 
 setLanguage(settings.lang); /* also loads the examples */
 if (narrow()) app.classList.add('closed');
 show(0);
-if (standalone && window.launchQueue) launchQueue.setConsumer(p => { if (p.files?.length) load(p.files) });
+const recovered = Drafts.recover().then(found => {
+  if (!found.length) return;
+  docs = [...found, ...docs.filter(d => !untouchedSample(d))];
+  show(0);
+  toast(t('Recovered your unsaved work'));
+}).catch(() => {});
+if (standalone && window.launchQueue) launchQueue.setConsumer(async p => { await recovered; if (p.files?.length) load(p.files) });
 if (standalone && 'serviceWorker' in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(() => {});
 
 /* What the Mac app can ask for. */
@@ -444,10 +468,12 @@ const commands = {
   new: write, open: pickFiles, openFolder: () => openFolder(), save, close: () => closeDocument(current), print: printDocument,
   copyFormatted, find: focusSearch, switchMode, sidebar: () => app.classList.toggle('closed'), larger: () => resize(1), smaller: () => resize(-1),
 };
-window.Mundum = { open: ids => load(ids.map(Files.nativeHandle)), openFolder, command: name => commands[name]?.() };
-native?.({ do: 'start' }).then(async r => {
+window.Mundum = { keepDrafts, open: ids => load(ids.map(Files.nativeHandle)), openFolder, command: name => commands[name]?.() };
+if (native) recovered.then(() => native({ do: 'start' })).then(async r => {
   if (r.folder) await openFolder(r.folder);
   const ids = [...r.received, ...r.previous];
-  if (ids.length) await load(ids.map(Files.nativeHandle), r.received.length ? 0 : Math.max(0, ids.indexOf(r.current)));
+  if (ids.length) await load(ids.map(Files.nativeHandle));
+  const last = docs.findIndex(d => d.handle?.id === r.current);
+  if (!r.received.length && last >= 0) show(last);
 }).catch(e => console.error(e));
 }

@@ -35,6 +35,7 @@ aside button:hover{background:#ffffff1f}
 aside button[aria-current=true]{background:#fff;color:#1b2f9c;font-weight:600}
 .two{display:flex;gap:6px}aside .two button{background:#ffffff24;font-weight:600;text-align:center}.two #open{flex:1}.two #open-folder{width:auto;padding:8px 14px}
 #docs div{display:flex}#docs div button:last-child{width:44px;flex:none;text-align:center;color:#d5dcff}
+#docs i{display:inline-block;width:8px;height:8px;margin-right:8px;border-radius:50%;background:#ffec70;box-shadow:0 0 0 1px #1b2f9c66}
 #tree button,#tree summary{font-size:15px;min-height:34px;padding:6px 10px;border-radius:8px}#tree summary{cursor:pointer;font-weight:600}#tree summary:hover{background:#ffffff1f}#tree details>div{margin-left:12px;border-left:1px solid #ffffff40;padding-left:4px}#tree p{margin:6px 10px;font-size:14px;color:#d5dcff}
 #find,#filter{width:100%;height:44px;margin-top:10px;padding:0 12px;border:1px solid #ffffff66;border-radius:8px;background:none;color:#fff}
 #find::placeholder,#filter::placeholder{color:#d5dcff}
