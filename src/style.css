@@ -101,6 +101,8 @@ article code{font:.84em/1.5 var(--mono);background:var(--fill);padding:.14em .36
 .code pre{margin:0;overflow-x:auto;background:var(--fill);border-radius:10px;padding:1.2em 1.3em}
 .code code{background:none;padding:0;font-size:.8em;line-height:1.65;overflow-wrap:normal}
 .code button{position:absolute;right:4px;top:4px;font:14px var(--ui);color:var(--soft);background:var(--fill)}
+math{font-family:"STIX Two Math","Cambria Math","Latin Modern Math",math;font-size:1.06em}
+div.math,.math.display{display:block;overflow-x:auto;overflow-y:hidden;margin:1.4em 0;text-align:center}
 .hljs-comment,.hljs-quote{color:var(--soft);font-style:italic}.hljs-keyword,.hljs-literal,.hljs-built_in,.hljs-tag,.hljs-name{color:var(--pen)}
 .hljs-string,.hljs-attr,.hljs-addition{color:var(--ok)}.hljs-number,.hljs-title,.hljs-variable{color:var(--warn)}.hljs-deletion{color:var(--bad)}
 .scroll{overflow-x:auto;margin:1.7em 0}

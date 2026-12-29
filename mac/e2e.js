@@ -17,6 +17,8 @@ await mac({ do: 'write', id: dir + '/Real.md', text: '# Changed outside\n' });
 await until('reloads when another program changes the file', () => $('#doc h1')?.textContent === 'Changed outside');
 await until('marks what the other program changed', () => $('#doc h1').classList.contains('new') && !$('#changes').hidden);
 $('#changes-done').click();
+await mac({ do: 'write', id: dir + '/Real.md', text: '# Formula\n\n$x^2$ costs $5 or $10\n' });
+await until('draws formulas', () => $('#doc math msup') && $('#doc p').textContent.includes('$5 or $10'));
 const long = '# Long\n' + Array.from({ length: 700 }, (_, i) => `\n## Section ${i}\n\n${'Some words that fill a line. '.repeat(40)}\n`).join('');
 await mac({ do: 'write', id: dir + '/Real.md', text: long });
 await until('draws a long file', () => document.querySelectorAll('#doc h2').length === 700);

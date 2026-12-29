@@ -1,7 +1,7 @@
 /* Network first, and the local copy when offline, so nobody gets stuck on an old version. */
-const CACHE = 'mundum-5';
+const CACHE = 'mundum-6';
 const FILES = ['./', 'src/style.css', 'src/core.js', 'src/strings.js', 'src/samples.js', 'src/files.js', 'src/drafts.js', 'src/render.js', 'src/changes.js', 'src/folding.js', 'src/app.js',
-  'vendor/marked.min.js', 'vendor/purify.min.js', 'vendor/highlight.min.js', 'icons/mundum.svg',
+  'vendor/marked.min.js', 'vendor/purify.min.js', 'vendor/highlight.min.js', 'vendor/katex.min.js', 'icons/mundum.svg',
   'fonts/literata-latin-opsz-normal.woff2', 'fonts/literata-latin-opsz-italic.woff2',
   'fonts/instrument-sans-latin-wght-normal.woff2', 'fonts/jetbrains-mono-latin-wght-normal.woff2'];
 self.addEventListener('install', e => e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)).then(() => self.skipWaiting())));

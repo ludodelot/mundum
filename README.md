@@ -11,7 +11,7 @@ Open a Markdown file and read it as a well-made document. The file stays yours: 
 ## What it does
 
 - **Reads well.** Three looks (Book, Modern and Page), adjustable text size, an outline, search, foldable sections and dark mode.
-- **Understands your Markdown.** Tables, tasks, highlighted code, footnotes, front matter and Obsidian's syntax: `[[links]]`, `==highlights==` and `> [!note]` callouts.
+- **Understands your Markdown.** Tables, tasks, highlighted code, footnotes, `$formulas$`, front matter and Obsidian's syntax: `[[links]]`, `==highlights==` and `> [!note]` callouts.
 - **Edits and saves.** Write on one side and see the result on the other. Chrome, Edge and the Mac app save to the original file. Safari and Firefox download a copy.
 - **Shows what changed.** When another program or an AI agent edits the open file, Mundum refreshes it, marks the new parts and takes you to each one.
 - **Goes elsewhere.** Save a PDF from the print dialog, or copy with formatting and paste into Word or an email.
@@ -83,4 +83,4 @@ To help, start with [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Licence
 
-[MIT](LICENSE). Mundum includes [marked](https://github.com/markedjs/marked), [DOMPurify](https://github.com/cure53/DOMPurify) and [highlight.js](https://github.com/highlightjs/highlight.js), and the Literata, Instrument Sans and JetBrains Mono typefaces, each under its own licence.
+[MIT](LICENSE). Mundum includes [marked](https://github.com/markedjs/marked), [DOMPurify](https://github.com/cure53/DOMPurify), [highlight.js](https://github.com/highlightjs/highlight.js) and [KaTeX](https://github.com/KaTeX/KaTeX), and the Literata, Instrument Sans and JetBrains Mono typefaces, each under its own licence.

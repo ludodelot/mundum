@@ -4,14 +4,18 @@
   const escape = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt() + ';');
   const el = (tag, className, text) => { const n = document.createElement(tag); if (className) n.className = className; if (text != null) n.textContent = text; return n };
 
-  /* Inline syntax that marked does not know: [[wikilinks]], ==highlights== and [^footnotes]. */
+  /* Syntax that marked does not know: [[wikilinks]], ==highlights==, [^footnotes] and $formulas$. */
   const inline = (name, start, pattern, read, html) => ({
     name, level: 'inline',
     start(src) { const i = src.search(start); return i < 0 ? undefined : i },
     tokenizer(src) { const m = pattern.exec(src); if (m) return { type: name, raw: m[0], ...read(m, this.lexer) } },
     renderer(token) { return html(token, this.parser) },
   });
+  const formula = (tex, display) => display ? `<div class="math" data-tex="${escape(tex)}"></div>` : `<span class="math" data-tex="${escape(tex)}"></span>`;
   marked.use({ gfm: true, extensions: [
+    { name: 'mathBlock', level: 'block', start(src) { const i = src.search(/^\$\$/m); return i < 0 ? undefined : i }, tokenizer(src) { const m = Core.MATH.block.exec(src); if (m) return { type: 'mathBlock', raw: m[0], tex: m[1] } }, renderer: k => formula(k.tex, true) },
+    inline('mathDisplay', /\$\$/, Core.MATH.display, m => ({ tex: m[1] }), k => `<span class="math display" data-tex="${escape(k.tex)}"></span>`),
+    inline('math', /\$/, Core.MATH.inline, m => ({ tex: m[1] }), k => formula(k.tex)),
     inline('wikilink', /!?\[\[/, /^(!?)\[\[([^\]|\n]+)(?:\|([^\]\n]+))?\]\]/,
       m => ({ embed: m[1], to: m[2], label: m[3] || m[2] }),
       k => k.embed ? `<img src="${escape(k.to)}" alt="${escape(k.label)}">` : `<a class="wiki" tabindex="0" role="link" data-to="${escape(k.to)}">${escape(k.label)}</a>`),
@@ -101,6 +105,29 @@
     }
   }
 
+  /* Formulas become MathML, which the browser draws itself. KaTeX loads the first time a document needs it. */
+  let katexReady;
+  const loadKatex = () => katexReady ??= new Promise((ok, no) => {
+    const script = el('script');
+    script.src = 'vendor/katex.min.js';
+    script.onload = ok;
+    script.onerror = no;
+    document.head.append(script);
+  });
+  function drawFormulas(root) {
+    for (const code of root.querySelectorAll('pre>code.language-math')) { const box = el('div', 'math'); box.dataset.tex = code.textContent.trim(); code.parentElement.replaceWith(box) }
+    const nodes = root.querySelectorAll('.math[data-tex]');
+    for (const n of nodes) n.textContent = n.dataset.tex;
+    if (!nodes.length) return;
+    const drawAll = () => {
+      for (const n of nodes) {
+        try { katex.render(n.dataset.tex, n, { output: 'mathml', displayMode: n.matches('div,.display'), throwOnError: true, strict: 'ignore', maxExpand: 1000 }) }
+        catch (e) { n.replaceChildren(el('code', '', n.dataset.tex)); n.title = e.message }
+      }
+    };
+    window.katex ? drawAll() : loadKatex().then(drawAll, () => {});
+  }
+
   /* Local images are looked up near the document. Web images wait for a click, so opening a file sends nothing. */
   function drawImages(root, doc) {
     for (const img of root.querySelectorAll('img[data-src]')) {
@@ -137,8 +164,9 @@
     drawCallouts(root);
     drawTasks(root, onToggle);
     drawTables(root);
-    drawCode(root, onCopy);
     addFootnotes(root, notes);
+    drawFormulas(root);
+    drawCode(root, onCopy);
     drawImages(root, doc);
     if (!root.textContent.trim() && !root.querySelector('img')) root.replaceChildren(el('p', 'empty', t('This document is empty. Choose Edit to write.')));
   }

@@ -48,3 +48,17 @@ test('comparing a rewritten huge file stays fast', () => {
   assert.equal(Core.diff(list(20000, 'a'), list(20000, 'b')).added.length, 20000);
   assert.ok(Date.now() - start < 1000);
 });
+
+test('formulas are not confused with money', () => {
+  const inline = s => Core.MATH.inline.exec(s)?.[1], block = s => Core.MATH.block.exec(s)?.[1];
+  assert.equal(inline('$x^2$ is'), 'x^2');
+  assert.equal(inline('$x$, and'), 'x');
+  assert.equal(inline(String.raw`$a\$b$`), String.raw`a\$b`);
+  for (const money of ['$5 and $10', '$5-$10', '$20,000 or $30,000', '$ 5 $', '$5']) assert.equal(inline(money), undefined, money);
+  assert.equal(block('$$\na\n+ b\n$$\nafter'), 'a\n+ b');
+  assert.equal(block('$$a$$'), 'a');
+  assert.equal(block('$$a$$ and text'), undefined);
+  const start = Date.now();
+  inline('$' + 'a '.repeat(50000)); block('$$' + 'a\n'.repeat(50000));
+  assert.ok(Date.now() - start < 500);
+});
