@@ -15,9 +15,23 @@ Mundum aims to be the best place to read a Markdown file, and a calm place to ed
 | Wikilinks | [Typora, 104 votes](https://github.com/typora/typora-issues/issues/1765) | `[[Note]]`, `[[Note#Section]]` and `![[image.png]]` |
 | Other languages | [MarkText, 91 votes](https://github.com/marktext/marktext/issues/138) | English and Spanish, one file to add more |
 
+## Coming from Word
+
+| In Word | In Mundum |
+|---|---|
+| Lists continue and number themselves | Enter, and Tab to nest |
+| Tab walks through a table | Same, and the last cell adds a row. Buttons add, remove and align columns |
+| Heading shortcuts | `Cmd Alt 1` to `6`, and `Cmd Alt 0` for plain text (`Ctrl` on Windows and Linux) |
+| Find and replace | In the sidebar, while you edit |
+| Paste keeps the format | Text from Word, Google Docs or a web page becomes Markdown |
+| Words in the selection | Next to the file name |
+| Navigation pane | The outline, which also folds sections |
+| Dictation, spelling | The ones in your system |
+| Page numbers, headers, mail merge | Not planned: a Markdown file has no pages |
+
 ## Next
 
-1. **A better text editor.** The browser's text box gets slow at around 1 MB and has no syntax colours. Moving to CodeMirror would fix both, and makes **Vim keys** possible ([Typora, 239 votes](https://github.com/typora/typora-issues/issues/187); [MarkText, 103](https://github.com/marktext/marktext/issues/596)).
+1. **A faster text editor for very long files.** The browser's text box gets slow at around 1 MB, and colours stop at 120,000 characters. Moving to CodeMirror would fix both, and makes **Vim keys** possible ([Typora, 239 votes](https://github.com/typora/typora-issues/issues/187); [MarkText, 103](https://github.com/marktext/marktext/issues/596)).
 2. **A download that just opens.** Today you build the Mac app yourself. A signed and notarized version needs an Apple Developer account.
 3. **Mermaid diagrams**, bundled and without network access.
 4. **Export to `.docx`** with a template, beyond copying with formatting.

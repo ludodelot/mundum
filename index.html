@@ -23,6 +23,12 @@
 <symbol id="i-mark" viewBox="0 0 24 24"><path d="m14.5 3.5 5 5-7.5 7.5H8.5L7 14.5V11z"/><path d="M4 20.5h16" stroke="var(--marker)" stroke-width="3"/></symbol>
 <symbol id="i-heading" viewBox="0 0 24 24"><path d="M6 5v14M18 5v14M6 12h12"/></symbol>
 <symbol id="i-list" viewBox="0 0 24 24"><path d="M9.5 6H20M9.5 12H20M9.5 18H20M4.5 6h.01M4.5 12h.01M4.5 18h.01"/></symbol>
+<symbol id="i-numbered" viewBox="0 0 24 24"><path d="M10 6h10M10 12h10M10 18h10M4 5l1.5-1v5M4 14.500c.3-1 2.5-1 2.5.3S4 17 4 18.500h2.5"/></symbol>
+<symbol id="i-row" viewBox="0 0 24 24"><rect x="3.5" y="4" width="17" height="8" rx="2.5"/><path d="M12 15.500v5M9.5 18h5"/></symbol>
+<symbol id="i-column" viewBox="0 0 24 24"><rect x="4" y="3.5" width="8" height="17" rx="2.5"/><path d="M18 9.500v5M15.5 12h5"/></symbol>
+<symbol id="i-drop-row" viewBox="0 0 24 24"><rect x="3.5" y="4" width="17" height="8" rx="2.5"/><path d="M9.5 18h5"/></symbol>
+<symbol id="i-drop-column" viewBox="0 0 24 24"><rect x="4" y="3.5" width="8" height="17" rx="2.5"/><path d="M15.5 12h5"/></symbol>
+<symbol id="i-align" viewBox="0 0 24 24"><path d="M4 6h16M7 12h10M4 18h16"/></symbol>
 <symbol id="i-task" viewBox="0 0 24 24"><path d="M20 12.5V17a3 3 0 0 1-3 3H7a3 3 0 0 1-3-3V7a3 3 0 0 1 3-3h8M8.5 11.5l3.5 3.5 8-9.5"/></symbol>
 <symbol id="i-quote" viewBox="0 0 24 24"><path d="M9.5 12h-5V8.5A1.5 1.5 0 0 1 6 7h2a1.5 1.5 0 0 1 1.5 1.5V12c0 2.5-1.2 4-3.5 5M19.5 12h-5V8.5A1.5 1.5 0 0 1 16 7h2a1.5 1.5 0 0 1 1.5 1.5V12c0 2.5-1.2 4-3.5 5"/></symbol>
 <symbol id="i-link" viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 5.7 0l3-3A4 4 0 0 0 13 5.3l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></symbol>
@@ -35,13 +41,14 @@
 </svg>
 <div id="app">
 <aside aria-label="Documents and outline">
-<svg id="ground" viewBox="0 0 300 900" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><path d="M150 868C136 756 24 690 24 500C24 400 52 330 52-20H248C248 330 276 400 276 500C276 690 164 756 150 868Z"/><circle cx="150" cy="560" r="25"/><path d="M145 570h10v300h-10z"/><g id="ink"><circle cx="150" cy="560" r="17"/><path id="stroke" d="M145 560h10v300h-10z"/></g></svg>
+<svg id="ground" viewBox="0 0 300 900" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><linearGradient id="fade" gradientUnits="userSpaceOnUse" x1="0" x2="0" y1="60" y2="330"><stop offset="0" stop-opacity="0"/><stop offset="1"/></linearGradient><path fill="url(#fade)" d="M150 868C136 756 24 690 24 500C24 400 52 330 52-20H248C248 330 276 400 276 500C276 690 164 756 150 868Z"/><circle cx="150" cy="560" r="25"/><path d="M145 570h10v300h-10z"/><g id="ink"><circle cx="150" cy="560" r="17"/><path id="stroke" d="M145 560h10v300h-10z"/></g></svg>
 <div id="panel" class="glass">
 <div id="brand"><svg viewBox="50 76 412 360" aria-hidden="true"><path d="M63.6 327.9L221.6 101.9A42 42 0 0 1 298 126L298 218.6L379.6 101.9A42 42 0 0 1 456 126L456 262C456 342.1 429.1 374.7 417.5 416.1L417.5 294L410.5 294L410.5 416.1C398.9 374.7 372 342.1 372 262L372 259.4L290.4 376.1A42 42 0 0 1 221.6 327.9L272.5 255A22.7 22.7 0 0 0 235.3 229L132.4 376.1A42 42 0 0 1 63.6 327.9Z"/><circle id="drip" cx="414" cy="294" r="22"/></svg><b>Mundum</b></div>
 <div id="acts"><button id="open"><svg class="i" aria-hidden="true"><use href="#i-open"/></svg><span data-t>Open files</span></button><button id="open-folder" aria-label="Open a folder" title="Open a folder"><svg class="i" aria-hidden="true"><use href="#i-folder"/></svg></button><button id="new" aria-label="New document" title="New document"><svg class="i" aria-hidden="true"><use href="#i-new"/></svg></button></div>
 <input id="file" type="file" multiple hidden accept=".md,.markdown,.mdown,.mdx,.txt,text/markdown,text/plain,image/*">
 <label class="field"><svg class="i" aria-hidden="true"><use href="#i-find"/></svg><input id="find" type="search" placeholder="Find in document" aria-label="Find in document" autocomplete="off"></label>
 <p id="hits" role="status" hidden></p>
+<div id="swap" hidden><input id="by" type="text" placeholder="Replace with" aria-label="Replace with" autocomplete="off"><div><button id="swap-one" data-t>Replace</button><button id="swap-all" data-t>Replace all</button></div></div>
 <div id="shelf">
 <h2 data-t>Documents</h2><nav id="docs" aria-label="Documents"></nav>
 <h2 id="toc-title" data-t>Outline</h2><nav id="toc" aria-labelledby="toc-title"></nav>
@@ -51,7 +58,7 @@
 </div>
 </aside>
 <main>
-<div id="work"><div id="pen" hidden><textarea id="src" spellcheck="true" autocorrect="off" autocapitalize="off" aria-label="Markdown text"></textarea><div id="tools" class="glass" role="toolbar" aria-label="Formatting"></div></div><div id="view" tabindex="-1"><article id="doc"></article></div></div>
+<div id="work"><div id="pen" hidden><div id="under" aria-hidden="true"></div><textarea id="src" spellcheck="true" autocorrect="off" autocapitalize="off" aria-label="Markdown text"></textarea><div id="tools" class="glass" role="toolbar" aria-label="Formatting"></div></div><div id="view" tabindex="-1"><article id="doc"></article></div></div>
 <header>
 <button id="menu" class="glass" aria-label="Show or hide the sidebar"><svg class="i" aria-hidden="true"><use href="#i-side"/></svg></button>
 <div id="name" class="glass"></div>
@@ -85,6 +92,9 @@
 <script src="src/files.js"></script>
 <script src="src/drafts.js"></script>
 <script src="src/render.js"></script>
+<script src="src/writing.js"></script>
+<script src="src/paste.js"></script>
+<script src="src/editor.js"></script>
 <script src="src/changes.js"></script>
 <script src="src/folding.js"></script>
 <script src="src/glass.js"></script>
