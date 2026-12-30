@@ -24,7 +24,7 @@ for (const theme of ['dark', 'light']) {
 }
 for (const mode of ['edit', 'read', 'edit', 'read']) { $(`#modes [data-v=${mode}]`).click(); await new Promise(r => setTimeout(r, 60)) }
 const strays = document.getAnimations().filter(a => a.effect.pseudoElement === '::before' && a.effect.target.matches('#modes [data-v=edit]'));
-if (strays.length) throw Error('a mark stays behind when the choice changes quickly');
+if (strays.length) throw Error('a mark stays behind when the choice changes quickly: ' + strays.map(a => [a.constructor.name, a.playState, a.pending, a.currentTime, a.effect.getTiming().duration, a.effect.getKeyframes().map(Object.keys)]).join(' | '));
 await ok('moves one mark, not several');
 $('#themes [data-v=auto]').click();
 $('#doc input[type=checkbox]').click();
