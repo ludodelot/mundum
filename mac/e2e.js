@@ -44,6 +44,8 @@ await until('Tab nests an item', () => src.value.endsWith('\n1. one\n   1. two')
 await until('colours the text while you write', () => !CSS.highlights || CSS.highlights.get('md-sign')?.size > 0 && $('#pen').classList.contains('painted'));
 while (src.value !== before && document.execCommand('undo'));
 await until('undoes it all', () => src.value === before);
+const word = await Docx.open(await (await Docx.save($('#doc'), { name: 'a.docx', lang: 'en' })).arrayBuffer());
+await until('exports to Word and opens it again', () => word.text.startsWith('# Real file') && word.text.includes('- [x] Bread') && word.text.includes('data:image/'));
 await until('reads formatted text', () => Paste.toMarkdown('<h1>A</h1><p><b>b</b></p>') === '# A\n\n**b**');
 $('#modes [data-v=read]').click();
 await new Promise(r => setTimeout(r, 300));

@@ -7,7 +7,8 @@ const read = f => fs.readFileSync(path.join(root, f), 'utf8');
 
 test('every interface string has a Spanish translation', () => {
   const dictionary = read('src/strings.js'), used = new Set;
-  for (const f of ['src/app.js', 'src/render.js', 'src/editor.js']) for (const m of read(f).matchAll(/(?:\bt\(|\? |: )'([^'\n]+)'(?=[,)]| :|, target)/g)) if (m[1] !== '{}' && m[1] !== 'Markdown' && !m[1].endsWith('+') && /^[A-Z“{]/.test(m[1]) || /^\d (file|replaced)/.test(m[1])) used.add(m[1]);
+  for (const f of ['src/app.js', 'src/render.js', 'src/editor.js']) for (const m of read(f).matchAll(/(?:\bt\(|\? |: )'([^'\n]+)'(?=[,)]| :|, target)/g)) if (m[1] !== '{}' && m[1] !== 'Markdown' && !m[1].endsWith('+') && /^[A-Z“{]/.test(m[1]) || /^\d (file|replaced|picture)/.test(m[1])) used.add(m[1]);
+  for (const m of read('src/docx.js').matchAll(/\bt\('([^'\n]+)'/g)) used.add(m[1]);
   for (const m of read('index.html').matchAll(/data-t>([^<]+)</g)) used.add(m[1]);
   for (const m of read('index.html').matchAll(/(?:placeholder|aria-label)="([^"]+)"/g)) used.add(m[1]);
   assert.ok(used.size > 50, `only found ${used.size}`);

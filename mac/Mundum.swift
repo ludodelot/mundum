@@ -270,7 +270,7 @@ final class App: NSObject, NSApplicationDelegate, NSWindowDelegate, WKScriptMess
             case "open":
                 let panel = NSOpenPanel()
                 panel.allowsMultipleSelection = true
-                panel.allowedContentTypes = textTypes.compactMap { UTType(filenameExtension: $0) } + [.plainText, .image]
+                panel.allowedContentTypes = textTypes.compactMap { UTType(filenameExtension: $0) } + [.plainText, .image] + [UTType(filenameExtension: "docx")].compactMap { $0 }
                 panel.beginSheetModal(for: window) { r in reply(r == .OK ? panel.urls.map(self.allow) : [], nil) }
             case "openFolder":
                 let panel = NSOpenPanel()
@@ -302,6 +302,15 @@ final class App: NSObject, NSApplicationDelegate, NSWindowDelegate, WKScriptMess
                 panel.allowedContentTypes = [UTType(filenameExtension: "md") ?? .plainText]
                 panel.allowsOtherFileTypes = true
                 panel.beginSheetModal(for: window) { r in reply(r == .OK ? panel.url.map(self.allow) : nil, nil) }
+            case "export":
+                guard let bytes = Data(base64Encoded: p["bytes"] as? String ?? "") else { return reply(nil, "Nothing to write") }
+                let panel = NSSavePanel()
+                panel.nameFieldStringValue = p["name"] as? String ?? "Untitled.docx"
+                panel.allowedContentTypes = [UTType(filenameExtension: "docx") ?? .data]
+                panel.beginSheetModal(for: window) { r in
+                    guard r == .OK, let u = panel.url else { return reply(nil, nil) }
+                    do { try bytes.write(to: u, options: .atomic); reply(true, nil) } catch { reply(nil, error.localizedDescription) }
+                }
             case "image":
                 reply(image(p["src"] as? String ?? "", in: try file(p["document"])), nil)
             case "copy":
@@ -420,7 +429,7 @@ final class App: NSObject, NSApplicationDelegate, NSWindowDelegate, WKScriptMess
             own(t("New", "Nuevo"), "new", "n"), own(t("Open…", "Abrir…"), "open", "o"),
             own(t("Open Folder…", "Abrir carpeta…"), "openFolder", "o", [.command, .shift]), .separator(),
             own(t("Save", "Guardar"), "save", "s"), own(t("Close Document", "Cerrar documento"), "close", "w"), .separator(),
-            own(t("Print or Save as PDF…", "Imprimir o guardar en PDF…"), "print", "p"),
+            own(t("Export to Word…", "Exportar a Word…"), "exportWord", "e", [.command, .shift]), own(t("Print or Save as PDF…", "Imprimir o guardar en PDF…"), "print", "p"),
         ])
         menu(t("Edit", "Edición"), [
             system(t("Undo", "Deshacer"), "undo:", "z"), system(t("Redo", "Rehacer"), "redo:", "z", [.command, .shift]), .separator(),

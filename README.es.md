@@ -14,7 +14,8 @@ Abre un archivo Markdown y léelo como un documento bien hecho. El archivo sigue
 - **Entiende tu Markdown.** Tablas, tareas, código con color, notas al pie, fórmulas `$x^2$`, propiedades iniciales y la sintaxis de Obsidian: `[[enlaces]]`, `==resaltado==` y avisos `> [!note]`.
 - **Edita y guarda.** Escribes a un lado y ves el resultado al otro. En Chrome y Edge guarda en el archivo original; en Safari y Firefox descarga una copia.
 - **Enseña qué cambió.** Si otro programa o un agente de IA edita el archivo abierto, Mundum lo actualiza, marca lo nuevo y te lleva a cada cambio.
-- **Sale a otros sitios.** PDF desde el diálogo de impresión, o copiado con formato para pegarlo en Word o en un correo.
+- **Abre y exporta archivos de Word.** Un `.docx` pasa a Markdown con sus tablas, imágenes, notas al pie y fórmulas, y el original no se toca. Cualquier documento vuelve a salir como `.docx` de verdad.
+- **Sale a otros sitios.** PDF desde el diálogo de impresión, o copiado con formato para pegarlo en un correo.
 - **Guarda lo que no guardaste.** Si cierras la ventana o se va la luz, lo que no habías guardado sigue ahí al volver.
 - **Habla inglés y español.** Usa el idioma de tu equipo y se cambia en **Aa**.
 - **Respeta el archivo.** Marcar una tarea cambia un solo carácter. Si el archivo cambió en el disco mientras lo tenías abierto, avisa antes de reemplazarlo.
@@ -73,6 +74,9 @@ npm test    # necesita Node 20 o posterior
 | `src/core.js` | Funciones de texto, con pruebas |
 | `src/render.js` | De Markdown a la página que lees |
 | `src/files.js` | Archivos, carpetas e imágenes |
+| `src/writing.js`, `src/editor.js` | Listas, tablas y atajos al escribir |
+| `src/paste.js` | De texto con formato a Markdown |
+| `src/docx.js`, `src/formulas.js`, `src/zip.js` | Lectura y escritura de archivos de Word |
 | `src/app.js` | Interfaz, apertura y guardado |
 | `src/glass.js` | El vidrio que curva lo que tiene detrás, para Chromium |
 | `src/motion.js` | Animaciones: lo que cambia de sitio se desliza |
