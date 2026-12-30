@@ -365,7 +365,7 @@ function markCurrentHeading() {
   for (let a = 0, b = headings.length - 1; a <= b;) { const m = a + b >> 1; headings[m].getBoundingClientRect().top < top ? (last = m, a = m + 1) : b = m - 1 }
   if (section !== last) markSection(last);
   const range = view.scrollHeight - view.clientHeight;
-  $('stroke').style.transform = `translateY(${range > 0 ? view.scrollTop / range * 640 : 0}px)`;
+  $('stroke').style.transform = `scaleY(${range > 0 ? view.scrollTop / range : 0})`;
 }
 
 function markSection(index) {
