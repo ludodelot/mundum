@@ -56,8 +56,35 @@
     }
     folder.files.sort((a, b) => a.path.localeCompare(b.path, undefined, { numeric: true }));
     found.clear();
+    reading = null;
     return folder;
   }
+
+  /* The text of every note in the folder, for links between notes and for searching the folder. Read once, eight files at a
+     time, and again only for files whose date changed. Files over 2 MB are left out. */
+  let reading = null;
+  function readAll() {
+    const mine = folder;
+    if (!mine) return Promise.resolve([]);
+    return reading ??= (async () => {
+      const queue = [...mine.files];
+      await Promise.all(Array.from({ length: 8 }, async () => {
+        for (let f; f = queue.shift();) {
+          try {
+            const modified = await lastModified(f.handle);
+            if (f.text != null && f.modified === modified) continue;
+            const file = await f.handle.getFile();
+            f.text = file.size > 2e6 ? '' : Core.decodeText(await readText(file)).text;
+            f.modified = file.lastModified;
+          } catch { f.text ??= '' }
+        }
+      }));
+      return mine.files;
+    })();
+  }
+
+  /* After another program may have changed the folder: the next readAll looks at the dates again. */
+  const forget = () => { reading = null };
 
   /* A note of the folder, by path when the link has one and by name otherwise. */
   function findNote(target) {
@@ -90,5 +117,5 @@
     return url;
   }
 
-  globalThis.Files = { TEXT, IMAGE, native, nativeHandle, lastModified, sameFile, readText, openFolder, findNote, addImage, imageName, knownImage, findImage, get folder() { return folder } };
+  globalThis.Files = { TEXT, IMAGE, native, nativeHandle, lastModified, sameFile, readText, openFolder, readAll, forget, findNote, addImage, imageName, knownImage, findImage, get folder() { return folder } };
 })();

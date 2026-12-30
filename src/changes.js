@@ -1,12 +1,13 @@
 /* Shows what another program changed in the open document: marks the new parts and walks through them. */
 (() => {
   const { t } = Strings, $ = id => document.getElementById(id);
-  const BLOCKS = 'h1,h2,h3,h4,h5,h6,p,li,tr,.code,div.math,.props>div';
+  const BLOCKS = 'h1,h2,h3,h4,h5,h6,p,li,tr,.code,div.math,.diagram,.props>div';
 
   /* The text of one block, without nested lists, buttons or image placeholders, which come and go on their own. */
   const textOf = node => [...node.childNodes].map(n => n.nodeType === 3 ? n.data : n.nodeType !== 1 || n.matches('ul,ol,button,.noimg') ? '' : n.dataset.tex != null ? n.dataset.tex : n.type === 'checkbox' ? (n.checked ? '[x]' : '[ ]') : textOf(n)).join('');
-  const blocks = page => [...page.querySelectorAll(BLOCKS)].filter(n => !(n.tagName === 'P' && n.closest('li')));
-  const snapshot = page => blocks(page).map(n => n.tagName + ' ' + textOf(n).replace(/\s+/g, ' ').trim());
+  /* A diagram counts once, by its text, whether its picture is ready or not. */
+  const blocks = page => [...page.querySelectorAll(BLOCKS)].filter(n => !(n.tagName === 'P' && n.closest('li')) && !n.parentElement.closest('.diagram'));
+  const snapshot = page => blocks(page).map(n => n.tagName + ' ' + (n.dataset.diagram ?? textOf(n)).replace(/\s+/g, ' ').trim());
 
   let marks = [], at = -1;
   function show(page, before) {

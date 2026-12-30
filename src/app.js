@@ -83,6 +83,7 @@ function show(i) {
   view.scrollTo({ top: 0, behavior: 'instant' });
   source.scrollTop = 0;
   if (narrow()) app.classList.add('closed');
+  drawBacklinks();
 }
 
 function setMode(m) { mode = m; drawFrame(); if (m === 'edit') source.focus({ preventScroll: true }) }
@@ -177,6 +178,8 @@ async function reloadIfChanged() {
   checking = false;
 }
 setInterval(reloadIfChanged, 1500);
+/* Another program may have changed the folder while the window was in the background. */
+addEventListener('focus', () => { if (!Files.folder) return; Files.forget(); drawBacklinks(); if ($('filter').value.trim()) drawTree() });
 
 /* ---------- Folder ---------- */
 
@@ -189,6 +192,7 @@ async function openFolder(given) {
     $('filter').value = '';
     drawTree();
     draw();
+    drawBacklinks();
   } catch (e) { if (e.name !== 'AbortError') toast(t('Could not open the folder')) }
 }
 
@@ -221,14 +225,78 @@ function drawBranch(parent, files, prefix) {
   parent.append(...here.map(fileButton));
 }
 
-const LIMIT = 60;
-function drawTree() {
-  const query = $('filter').value.trim().toLowerCase(), tree = $('tree'), { files } = Files.folder;
+const LIMIT = 60, TEXT_LIMIT = 40;
+let searching = 0;
+async function drawTree() {
+  const query = $('filter').value.trim(), tree = $('tree'), { files } = Files.folder, ask = ++searching;
   tree.replaceChildren();
   if (!query) return drawBranch(tree, files, '');
-  const matches = files.filter(f => f.path.toLowerCase().includes(query)), n = matches.length;
-  tree.append(el('p', '', !n ? t('No results') : n === 1 ? t('1 file') : n > LIMIT ? t('{0} of {1}', LIMIT, n) : t('{0} files', n)), ...matches.slice(0, LIMIT).map(fileButton));
+  const matches = files.filter(f => f.path.toLowerCase().includes(query.toLowerCase())), n = matches.length;
+  if (n) tree.append(el('p', '', n === 1 ? t('1 file') : n > LIMIT ? t('{0} of {1}', LIMIT, n) : t('{0} files', n)), ...matches.slice(0, LIMIT).map(fileButton));
+  if (query.length < 2) return n || tree.append(el('p', '', t('No results')));
+  /* Then the notes whose text has it, with the first lines where it appears */
+  const status = el('p', '', t('Searching the text…'));
+  tree.append(status);
+  await new Promise(ok => setTimeout(ok, 150)); /* wait until the typing pauses */
+  if (ask !== searching) return;
+  const all = await Files.readAll();
+  if (ask !== searching) return;
+  const found = [];
+  for (const f of all) {
+    const lines = Core.findInText(textOf(f), query, 2);
+    if (lines.length && found.push({ f, lines }) >= TEXT_LIMIT) break;
+  }
+  status.textContent = !found.length ? (n ? t('No note has it in its text') : t('No results')) : found.length === 1 ? t('In the text of 1 note') : found.length >= TEXT_LIMIT ? t('In the text of {0} notes or more', TEXT_LIMIT) : t('In the text of {0} notes', found.length);
+  tree.append(...found.map(({ f, lines }) => {
+    const b = el('button', 'hit');
+    b.title = f.path;
+    b.append(el('b', '', f.path.split('/').pop().replace(Files.TEXT, '')));
+    for (const l of lines) { const p = el('span'); p.append(l.before, el('mark', '', l.match), l.after); b.append(p) }
+    b.onclick = () => openAndFind(f.handle, query);
+    return b;
+  }));
 }
+
+/* What a note of the folder says now: the open document when it is open, so unsaved edits count too. */
+const sameHandle = (a, b) => !!a && !!b && (a === b || a.id != null && a.id === b.id);
+const textOf = f => docs.find(d => sameHandle(d.handle, f.handle))?.text ?? f.text ?? '';
+
+async function openAndFind(handle, query) {
+  await load([handle]);
+  $('find').value = query;
+  search();
+  nextHit(1);
+}
+
+/* ---------- Links between notes ---------- */
+
+/* The open documents and the notes of the folder that link to the current one. */
+let linking = 0;
+async function drawBacklinks() {
+  const d = doc(), ask = ++linking, files = Files.folder ? await Files.readAll() : [];
+  if (ask !== linking || doc() !== d) return;
+  const sources = [
+    ...docs.filter(o => o !== d).map(o => ({ name: o.name, text: o.text, open: o })),
+    ...files.filter(f => !sameHandle(f.handle, d.handle) && !docs.some(o => sameHandle(o.handle, f.handle))).map(f => ({ name: f.path, text: f.text ?? '', handle: f.handle })),
+  ];
+  const found = [];
+  for (const s of sources) {
+    const lines = Core.linesLinkingTo(s.text, d.name);
+    if (lines.length && found.push({ ...s, line: Core.plainLine(lines[0]) }) >= 50) break;
+  }
+  $('backlinks').hidden = !found.length;
+  $('links').replaceChildren(...found.map(s => {
+    const b = el('button');
+    b.title = s.name;
+    b.append(el('b', '', s.name.split('/').pop().replace(Files.TEXT, '')), el('span', '', s.line));
+    b.onclick = async () => {
+      if (s.open) show(docs.indexOf(s.open)); else await load([s.handle]);
+      goTo([...page.querySelectorAll('a')].find(a => baseName(a.dataset.to?.split('#')[0] ?? decodeLink(a.getAttribute('href') ?? '')) === baseName(d.name)));
+    };
+    return b;
+  }));
+}
+const decodeLink = href => { const target = href.split('#')[0]; try { return decodeURIComponent(target) } catch { return target } };
 
 /* ---------- Saving and copying ---------- */
 
@@ -261,6 +329,7 @@ async function save() {
     d.saved = text;
     drawFrame();
     draw();
+    drawBacklinks();
   } catch (e) { if (e.name !== 'AbortError') toast(t('Could not save. Your text is still here')) }
 }
 
@@ -296,15 +365,13 @@ function search() {
   CSS.highlights.clear();
   if (!query) return;
   const walker = document.createTreeWalker(page, NodeFilter.SHOW_TEXT);
-  for (let node; node = walker.nextNode();) {
-    const text = node.data.toLowerCase();
-    for (let i = text.indexOf(query); i >= 0 && i + query.length <= node.length; i = text.indexOf(query, i + 1)) {
+  for (let node; node = walker.nextNode();)
+    for (const [start, end] of Core.matches(node.data, query)) { /* case and accents aside */
       const range = new Range;
-      range.setStart(node, i);
-      range.setEnd(node, i + query.length);
+      range.setStart(node, start);
+      range.setEnd(node, end);
       hits.push(range);
     }
-  }
   CSS.highlights.set('hit', new Highlight(...hits));
   markHit(0);
 }
@@ -434,6 +501,7 @@ source.onscroll = () => {
   if (range > 0 && view.offsetParent) view.scrollTo({ top: source.scrollTop / range * (view.scrollHeight - view.clientHeight), behavior: 'instant' });
 };
 view.onscroll = markCurrentHeading;
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => { if (page.querySelector('.diagram')) draw() }); /* diagrams are pictures: draw them in the new colours */
 page.addEventListener('click', followLink);
 page.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.matches('.wiki')) e.target.click() });
 

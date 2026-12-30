@@ -10,9 +10,10 @@ Open a Markdown file and read it as a well-made document. The file stays yours: 
 
 ## What it does
 
-- **Reads well.** Three looks (Book, Modern and Page), adjustable text size, an outline, search, foldable sections and dark mode.
-- **Understands your Markdown.** Tables, tasks, highlighted code, footnotes, `$formulas$`, front matter and Obsidian's syntax: `[[links]]`, `==highlights==` and `> [!note]` callouts.
+- **Reads well.** Three looks (Book, Modern and Page), adjustable text size, an outline, search that ignores accents, foldable sections and dark mode.
+- **Understands your Markdown.** Tables, tasks, highlighted code, footnotes, `$formulas$`, front matter and Obsidian's syntax: `[[links]]`, `==highlights==` and `> [!note]` callouts. ` ```mermaid ` blocks become diagrams, drawn on your computer.
 - **Edits and saves.** Write on one side and see the result on the other. Chrome, Edge and the Mac app save to the original file. Safari and Firefox download a copy.
+- **Connects your notes.** Open a folder and search the text of every note in it. Each note lists the notes that link to it, with the line that does.
 - **Shows what changed.** When another program or an AI agent edits the open file, Mundum refreshes it, marks the new parts and takes you to each one.
 - **Goes elsewhere.** Save a PDF from the print dialog, or copy with formatting and paste into Word or an email.
 - **Keeps unsaved work.** Close the window or lose power: what you had not saved is there when you come back.
@@ -74,6 +75,7 @@ npm test    # needs Node 20 or later
 |---|---|
 | `src/core.js` | Text functions, with tests |
 | `src/render.js` | From Markdown to the page you read |
+| `src/diagram.html`, `src/diagram.js` | The hidden frame where Mermaid draws diagrams |
 | `src/files.js` | Files, folders and images |
 | `src/app.js` | The interface, opening and saving |
 | `src/strings.js` | English and Spanish text |
@@ -89,4 +91,4 @@ To help, start with [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Licence
 
-[MIT](LICENSE). Mundum includes [marked](https://github.com/markedjs/marked), [DOMPurify](https://github.com/cure53/DOMPurify), [highlight.js](https://github.com/highlightjs/highlight.js) and [KaTeX](https://github.com/KaTeX/KaTeX), and the Literata, Instrument Sans and JetBrains Mono typefaces, each under its own licence.
+[MIT](LICENSE). Mundum includes [marked](https://github.com/markedjs/marked), [DOMPurify](https://github.com/cure53/DOMPurify), [highlight.js](https://github.com/highlightjs/highlight.js), [KaTeX](https://github.com/KaTeX/KaTeX) and [Mermaid](https://github.com/mermaid-js/mermaid), and the Literata, Instrument Sans and JetBrains Mono typefaces, each under its own licence.
