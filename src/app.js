@@ -14,10 +14,12 @@ try { Object.assign(settings, JSON.parse(localStorage.getItem('mundum-settings')
 
 /* ---------- Drawing ---------- */
 
-let headings = [], drawing = 0; /* how long the last drawing took */
+let headings = [], section, drawing = 0; /* how long the last drawing took */
 function draw() {
   const d = doc(), start = performance.now();
   Render.render(page, d, { onToggle: toggleTask, onCopy: code => copy(code, t('Code copied')) });
+  page.classList.remove('fresh');
+  section = null;
   headings = [...page.querySelectorAll('h1,h2,h3')];
   page.classList.toggle('long', page.children.length > 300);
   Folding.setUp(page, d);
@@ -41,24 +43,29 @@ function draw() {
 
 /* Everything around the document: mode, look, text size and the list of documents. */
 function drawFrame() {
-  const editing = mode === 'edit';
+  const editing = mode === 'edit', groups = ['modes', 'looks', 'langs', 'themes'].map($), marks = groups.map(Motion.markOf);
   document.body.dataset.look = settings.look;
   document.body.dataset.mode = mode;
   $('pen').hidden = !editing;
   settings.theme === 'auto' ? delete document.documentElement.dataset.theme : document.documentElement.dataset.theme = settings.theme;
   for (const [id, value] of [['modes', mode], ['looks', settings.look], ['langs', Strings.lang], ['themes', settings.theme]])
     for (const b of $(id).children) b.setAttribute('aria-pressed', b.dataset.v === value);
+  groups.forEach((box, i) => { if (marks[i]) Motion.glide(box, marks[i]) });
   page.style.fontSize = settings.size ? `calc(var(--size)*${settings.look === 'page' ? .92 : 1} + ${settings.size}px)` : '';
   drawDocuments();
   try { localStorage.setItem('mundum-settings', JSON.stringify(settings)) } catch {}
 }
 
+const tops = new Map; /* where each document was in the list */
 function drawDocuments() {
+  const mark = Motion.markOf($('docs'));
   $('docs').innerHTML = docs.map((d, i) => {
     const close = escape(t('Close {0}', d.name));
     const [, name, extension] = /^(.+?)(\.\w+)?$/.exec(d.name) ?? [, d.name];
     return `<div><button data-i="${i}" aria-current="${i === current}">${escape(name)}<small>${escape(extension ?? '')}</small>${changed(d) ? `<i role="img" aria-label="${escape(t('Unsaved changes'))}"></i>` : ''}</button><button data-close="${i}" aria-label="${close}" title="${close}">${icon('close')}</button></div>`;
   }).join('');
+  const moved = Motion.rows($('docs'), docs, tops);
+  if (mark) Motion.glide($('docs'), mark, moved[current]);
   $('samples-note').hidden = !docs.some(untouchedSample);
 }
 
@@ -71,36 +78,46 @@ async function keepDrafts() {
 
 function reportState() {
   if ($('save').hidden === changed(doc())) drawDocuments();
-  $('save').hidden = !standalone || !changed(doc());
+  const saved = !standalone || !changed(doc());
+  if ($('save').hidden !== saved) Motion.shift(() => $('save').hidden = saved, [$('modes')]);
   if (docs.some(changed)) draftsSafe = false;
   clearTimeout(drafting);
   drafting = setTimeout(keepDrafts, 300);
   native?.({ do: 'state', unsaved: docs.filter(changed).length, id: doc().handle?.id, name: doc().name, open: docs.map(d => d.handle?.id).filter(Boolean) }).catch(() => {});
 }
 
+let shown;
 function show(i) {
-  current = i;
+  const direction = shown === docs[i] ? 0 : Math.sign(i - current);
+  shown = docs[current = i];
   source.value = docs[i].text;
   drawFrame();
   draw();
   view.scrollTo({ top: 0, behavior: 'instant' });
   source.scrollTop = 0;
+  Motion.enter(page, direction);
+  Motion.enter($('toc'));
+  Motion.sweep(page);
   if (narrow()) app.classList.add('closed');
 }
 
-function setMode(m) { mode = m; drawFrame(); if (m === 'edit') source.focus({ preventScroll: true }) }
+const toggleSidebar = (open = app.classList.contains('closed')) => Motion.shift(() => app.classList.toggle('closed', !open), [$('menu'), $('name'), source], [page, $('tools')]);
+function setMode(m) { Motion.shift(() => { mode = m; drawFrame() }, [], [page]); if (m === 'edit') source.focus({ preventScroll: true }) }
 const switchMode = () => setMode(mode === 'read' ? 'edit' : 'read');
 function toggleTask(n) {
   doc().before = null;
   source.value = doc().text = Core.toggleTask(doc().text, n);
   draw();
-  page.querySelectorAll('li.task input')[n]?.focus({ preventScroll: true });
+  const box = page.querySelectorAll('li.task input')[n];
+  box?.focus({ preventScroll: true });
+  box?.closest('li').classList.add('just');
 }
 function resize(step) { settings.size = Math.min(8, Math.max(-3, settings.size + step)); drawFrame() }
 
 let toastTimer;
 function toast(message) {
   $('toast').textContent = message;
+  if (!$('toast').hidden && Motion.active()) $('toast').animate([{ scale: .94 }, { scale: 1 }], 220);
   $('toast').hidden = false;
   clearTimeout(toastTimer);
   toastTimer = setTimeout(() => $('toast').hidden = true, 2600);
@@ -340,15 +357,28 @@ function goTo(node) {
   node.scrollIntoView({ behavior: 'instant' });
   requestAnimationFrame(() => node.scrollIntoView({ behavior: 'instant' }));
 }
-function focusSearch() { app.classList.remove('closed'); $('find').focus(); $('find').select() }
+function focusSearch() { toggleSidebar(true); $('find').focus(); $('find').select() }
 
 function markCurrentHeading() {
   const top = view.getBoundingClientRect().top + 130;
   let last = -1;
   for (let a = 0, b = headings.length - 1; a <= b;) { const m = a + b >> 1; headings[m].getBoundingClientRect().top < top ? (last = m, a = m + 1) : b = m - 1 }
-  for (const b of $('toc').children) b.classList.toggle('on', +b.dataset.i === last);
+  if (section !== last) markSection(last);
   const range = view.scrollHeight - view.clientHeight;
   $('stroke').style.transform = `translateY(${range > 0 ? view.scrollTop / range * 640 : 0}px)`;
+}
+
+function markSection(index) {
+  const toc = $('toc'), mark = section === null ? null : Motion.markOf(toc), known = section !== null;
+  section = index;
+  for (const b of toc.children) b.classList.toggle('on', +b.dataset.i === index);
+  if (!known) return;
+  Motion.glide(toc, mark);
+  /* Keep the current section in sight in a long outline */
+  const on = toc.querySelector('.on'), shelf = $('shelf');
+  if (!on) return;
+  const a = on.getBoundingClientRect(), b = shelf.getBoundingClientRect();
+  if (a.top < b.top + 24 || a.bottom > b.bottom - 32) shelf.scrollBy({ top: a.top - b.top - b.height / 2, behavior: Motion.active() ? 'smooth' : 'instant' });
 }
 
 /* ---------- Editing tools ---------- */
@@ -419,7 +449,7 @@ $('print').onclick = printDocument;
 $('print').hidden = !standalone;
 $('rich').onclick = copyFormatted;
 $('copy').onclick = () => copy(doc().text, t('Markdown copied'));
-$('menu').onclick = () => app.classList.toggle('closed');
+$('menu').onclick = () => toggleSidebar();
 $('aa').onclick = () => togglePopover($('pop').hidden);
 $('less').onclick = () => resize(-1);
 $('more').onclick = () => resize(1);
@@ -427,8 +457,8 @@ $('changes-next').onclick = Changes.next;
 $('changes-done').onclick = () => { doc().before = null; Changes.hide(page) };
 onButton('docs', b => b.close ? closeDocument(+b.close) : show(+b.i));
 onButton('modes', b => setMode(b.v));
-onButton('looks', b => { settings.look = b.v; drawFrame() });
-onButton('themes', b => { settings.theme = b.v; drawFrame() });
+onButton('looks', b => { settings.look = b.v; drawFrame(); Motion.enter(page) });
+onButton('themes', b => { if (b.v !== settings.theme) Motion.theme(() => { settings.theme = b.v; drawFrame() }) });
 onButton('langs', b => { settings.lang = b.v; setLanguage(b.v); show(current) });
 onButton('toc', b => {
   if (narrow()) { app.classList.add('closed'); if (mode === 'edit') setMode('read') }
@@ -487,6 +517,7 @@ Glass.setUp();
 setLanguage(settings.lang); /* also loads the examples */
 if (narrow()) app.classList.add('closed');
 show(0);
+Motion.start();
 const recovered = Drafts.recover().then(found => {
   if (!found.length) return;
   docs = [...found, ...docs.filter(d => !untouchedSample(d))];
@@ -499,7 +530,7 @@ if (standalone && 'serviceWorker' in navigator && /^https?:$/.test(location.prot
 /* What the Mac app can ask for. */
 const commands = {
   new: write, open: pickFiles, openFolder: () => openFolder(), save, close: () => closeDocument(current), print: printDocument,
-  copyFormatted, find: focusSearch, switchMode, sidebar: () => app.classList.toggle('closed'), larger: () => resize(1), smaller: () => resize(-1),
+  copyFormatted, find: focusSearch, switchMode, sidebar: () => toggleSidebar(), larger: () => resize(1), smaller: () => resize(-1),
 };
 window.Mundum = { keepDrafts, open: ids => load(ids.map(Files.nativeHandle)), openFolder, command: name => commands[name]?.() };
 if (native) recovered.then(() => native({ do: 'start' })).then(async r => {

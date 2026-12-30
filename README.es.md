@@ -75,6 +75,7 @@ npm test    # necesita Node 20 o posterior
 | `src/files.js` | Archivos, carpetas e imágenes |
 | `src/app.js` | Interfaz, apertura y guardado |
 | `src/glass.js` | El vidrio que curva lo que tiene detrás, para Chromium |
+| `src/motion.js` | Animaciones: lo que cambia de sitio se desliza |
 | `src/strings.js` | Textos en inglés y español |
 | `mac/` | La app para Mac, su instalador y su prueba con archivos reales |
 | `src/style.css` | La app, los tres estilos y la impresión |
