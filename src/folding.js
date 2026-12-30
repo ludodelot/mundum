@@ -29,8 +29,10 @@
       button.title = t('Click to fold. Option-click to fold every section of this level');
       button.onclick = e => {
         const close = !folded.has(key), group = e.altKey ? sections.filter(s => s.node.tagName === node.tagName) : [{ key }];
-        for (const s of group) close ? folded.add(s.key) : folded.delete(s.key);
-        apply();
+        Motion.fold(e.altKey ? page.firstElementChild : node, () => {
+          for (const s of group) close ? folded.add(s.key) : folded.delete(s.key);
+          apply();
+        });
       };
       node.prepend(button);
       return { node, key, button };
