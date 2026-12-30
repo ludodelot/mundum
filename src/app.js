@@ -15,6 +15,16 @@ try { Object.assign(settings, JSON.parse(localStorage.getItem('mundum-settings')
 /* ---------- Drawing ---------- */
 
 let headings = [], section, drawing = 0; /* how long the last drawing took */
+let total = 0, counted;
+/* How many words there are, or how many of them are selected */
+function count() {
+  const editing = document.activeElement === source, selection = getSelection();
+  const picked = editing ? source.value.slice(source.selectionStart, source.selectionEnd) : page.contains(selection.anchorNode) ? selection.toString() : '', some = picked.trim() ? Writing.words(picked) : 0;
+  if (counted === some) return;
+  counted = some;
+  const number = n => n.toLocaleString(Strings.lang);
+  $('name').lastChild.textContent = some ? t('{0} of {1} words', number(some), number(total)) : t('{0} words, {1} min', number(total), total && Math.max(1, Math.round(total / 220)));
+}
 function draw() {
   const d = doc(), start = performance.now();
   Render.render(page, d, { onToggle: toggleTask, onCopy: code => copy(code, t('Code copied')) });
@@ -32,8 +42,11 @@ function draw() {
     return [b];
   }));
   $('toc-title').hidden = !$('toc').children.length;
-  const words = page.querySelector(':scope>.empty') ? 0 : (page.textContent.match(/[\p{L}\p{N}]+/gu) ?? []).length;
-  $('name').replaceChildren(d.name, el('span', '', t('{0} words, {1} min', words.toLocaleString(Strings.lang), words && Math.max(1, Math.round(words / 220)))));
+  if (mode === 'edit') Editor.paint();
+  total = page.querySelector(':scope>.empty') ? 0 : Writing.words(page.textContent);
+  $('name').replaceChildren(d.name, el('span'));
+  counted = null;
+  count();
   document.title = d.name.replace(/\.\w+$/, '') + ' · Mundum';
   search();
   markCurrentHeading();
@@ -102,7 +115,7 @@ function show(i) {
 }
 
 const toggleSidebar = (open = app.classList.contains('closed')) => Motion.shift(() => app.classList.toggle('closed', !open), [$('menu'), $('name'), source], [page, $('tools')]);
-function setMode(m) { Motion.shift(() => { mode = m; drawFrame() }, [], [page]); if (m === 'edit') source.focus({ preventScroll: true }) }
+function setMode(m) { Motion.shift(() => { mode = m; drawFrame() }, [], [page]); if (m === 'edit') { Editor.paint(); source.focus({ preventScroll: true }) } search() }
 const switchMode = () => setMode(mode === 'read' ? 'edit' : 'read');
 function toggleTask(n) {
   doc().before = null;
@@ -128,7 +141,7 @@ const untouchedSample = d => d.sample !== undefined && d.text === d.sample;
 function setLanguage(lang) {
   Strings.use(lang);
   Strings.translatePage();
-  drawTools();
+  Editor.drawTools();
   if (docs.every(untouchedSample)) docs = sampleDocs();
 }
 
@@ -318,8 +331,9 @@ function search() {
   const query = $('find').value.trim().toLowerCase();
   hits = []; hit = 0; visited = false;
   $('hits').hidden = !query;
+  $('swap').hidden = !query || mode !== 'edit';
   if (!window.Highlight) { $('hits').textContent = t('This browser cannot search here'); return }
-  CSS.highlights.clear();
+  for (const name of ['hit', 'now']) CSS.highlights.delete(name);
   if (!query) return;
   const walker = document.createTreeWalker(page, NodeFilter.SHOW_TEXT);
   for (let node; node = walker.nextNode();) {
@@ -330,6 +344,11 @@ function search() {
       range.setEnd(node, i + query.length);
       hits.push(range);
     }
+  }
+  if (mode === 'edit') {
+    const n = Editor.search($('find').value.trim());
+    CSS.highlights.set('hit', new Highlight(...hits, ...Editor.painted()));
+    return $('hits').textContent = n ? t('{0} of {1}. Enter for the next one', Editor.spot + 1, n) : t('No results');
   }
   CSS.highlights.set('hit', new Highlight(...hits));
   markHit(0);
@@ -342,7 +361,22 @@ function markHit(i) {
   CSS.highlights.set('now', highlight);
   $('hits').textContent = t('{0} of {1}. Enter for the next one', hit + 1, hits.length);
 }
+/* While you edit, the search walks through the text you write, not through the page. */
+function nextSpot(step) {
+  const range = Editor.goTo(visited ? Editor.spot + step : Editor.spot);
+  visited = true;
+  if (range) { const highlight = new Highlight(range); highlight.priority = 1; CSS.highlights.set('now', highlight) }
+  $('hits').textContent = t('{0} of {1}. Enter for the next one', Editor.spot + 1, Editor.count);
+}
+function replace(all) {
+  const n = Editor.replace($('by').value, all);
+  if (!n) return;
+  if (all) return toast(n === 1 ? t('1 replaced') : t('{0} replaced', n));
+  search();
+  if (Editor.count) { visited = false; nextSpot(1) }
+}
 function nextHit(step) {
+  if (mode === 'edit') return Editor.count && nextSpot(step);
   if (!hits.length) return;
   markHit(visited ? hit + step : hit);
   visited = true;
@@ -379,31 +413,6 @@ function markSection(index) {
   if (!on) return;
   const a = on.getBoundingClientRect(), b = shelf.getBoundingClientRect();
   if (a.top < b.top + 24 || a.bottom > b.bottom - 32) shelf.scrollBy({ top: a.top - b.top - b.height / 2, behavior: Motion.active() ? 'smooth' : 'instant' });
-}
-
-/* ---------- Editing tools ---------- */
-
-/* [name, icon, text before the selection, text after it]. A leading \n means "at the start of the line". */
-const tools = () => [
-  [t('Bold'), 'bold', '**', '**'], [t('Italic'), 'italic', '*', '*'], [t('Highlight'), 'mark', '==', '=='],
-  [t('Heading'), 'heading', '\n## ', ''], [t('List'), 'list', '\n- ', ''], [t('Task'), 'task', '\n- [ ] ', ''], [t('Quote'), 'quote', '\n> ', ''],
-  [t('Link'), 'link', '[', '](https://)'], [t('Code'), 'code', '`', '`'],
-  [t('Table'), 'table', `\n\n| ${t('Column')} | ${t('Column')} |\n|---|---|\n| `, ' |  |\n'],
-];
-function drawTools() { $('tools').innerHTML = tools().map(([name, image], i) => `<button data-i="${i}" title="${name}" aria-label="${name}">${icon(image)}</button>`).join('') }
-function insert(i) {
-  const [, , before, after] = tools()[i], start = source.selectionStart, end = source.selectionEnd, selected = source.value.slice(start, end);
-  source.focus();
-  /* execCommand is the only way that keeps the browser's undo history */
-  if (before[0] === '\n' && !after) {
-    const line = source.value.lastIndexOf('\n', start - 1) + 1, prefix = before.slice(1);
-    source.setSelectionRange(line, line);
-    document.execCommand('insertText', false, prefix);
-    source.setSelectionRange(start + prefix.length, end + prefix.length);
-  } else {
-    document.execCommand('insertText', false, before + selected + after);
-    source.setSelectionRange(start + before.length, start + before.length + selected.length);
-  }
 }
 
 /* ---------- Links ---------- */
@@ -464,13 +473,16 @@ onButton('toc', b => {
   if (narrow()) { app.classList.add('closed'); if (mode === 'edit') setMode('read') }
   goTo(headings[+b.i]);
 });
-onButton('tools', b => insert(+b.i));
-$('tools').onmousedown = e => e.preventDefault(); /* keeps the selection in the editor */
+onButton('tools', b => Editor.act(+b.i));
+$('swap-one').onclick = () => replace(false);
+$('swap-all').onclick = () => replace(true);
+$('by').onkeydown = e => { if (e.key === 'Enter') replace(false) };
+document.addEventListener('selectionchange', count);
 $('find').oninput = search;
 $('find').onkeydown = e => { if (e.key === 'Enter') nextHit(e.shiftKey ? -1 : 1) };
 
 let typing;
-source.oninput = () => { doc().text = source.value; doc().before = null; clearTimeout(typing); typing = setTimeout(draw, Math.max(120, drawing * 2)) };
+source.oninput = () => { Editor.paint(); doc().text = source.value; doc().before = null; clearTimeout(typing); typing = setTimeout(draw, Math.max(120, drawing * 2)) };
 source.onscroll = () => {
   const range = source.scrollHeight - source.clientHeight;
   if (range > 0 && view.offsetParent) view.scrollTo({ top: source.scrollTop / range * (view.scrollHeight - view.clientHeight), behavior: 'instant' });
@@ -498,7 +510,7 @@ addEventListener('drop', async e => {
 });
 addEventListener('paste', e => {
   if (e.target.matches?.('input,textarea')) return;
-  const text = e.clipboardData.getData('text/plain');
+  const text = Paste.read(e.clipboardData) ?? e.clipboardData.getData('text/plain');
   if (text.trim()) newDocument(t('Pasted text.md'), Core.decodeText(text).text);
 });
 addEventListener('keydown', e => {
@@ -506,7 +518,7 @@ addEventListener('keydown', e => {
   if (!(e.metaKey || e.ctrlKey) || e.altKey) return;
   const key = e.key.toLowerCase();
   if (native && 'eosfnpw'.includes(key)) return; /* the Mac app's menu handles these */
-  const action = { e: switchMode, o: pickFiles, s: save, f: standalone && focusSearch, b: e.target === source && (() => insert(0)), i: e.target === source && (() => insert(1)) }[key];
+  const action = { e: switchMode, o: pickFiles, s: save, f: standalone && focusSearch }[key];
   if (action) { e.preventDefault(); action() }
 });
 addEventListener('beforeunload', e => { if (standalone && !draftsSafe && docs.some(changed)) { keepDrafts(); e.preventDefault() } });
@@ -524,6 +536,7 @@ if (native) {
 }
 
 Glass.setUp();
+Editor.setUp(source);
 setLanguage(settings.lang); /* also loads the examples */
 if (narrow()) app.classList.add('closed');
 show(0);

@@ -12,6 +12,8 @@
     'Copy with formatting, for Word or email': 'Copiar con formato, para Word o correo', 'Copy the Markdown': 'Copiar el Markdown',
     'Formatting': 'Formato', 'Markdown text': 'Texto en Markdown', 'Drop your Markdown files here': 'Suelta aquí tus archivos Markdown',
     'Bold': 'Negrita', 'Italic': 'Cursiva', 'Highlight': 'Resaltar', 'Heading': 'Título', 'List': 'Lista', 'Task': 'Tarea', 'Quote': 'Cita', 'Link': 'Enlace', 'Code': 'Código', 'Table': 'Tabla', 'Column': 'Columna',
+    'Numbered list': 'Lista numerada', 'Add row': 'Añadir fila', 'Add column': 'Añadir columna', 'Align column': 'Alinear columna', 'Delete row': 'Eliminar fila', 'Delete column': 'Eliminar columna',
+    'Replace with': 'Reemplazar por', 'Replace': 'Reemplazar', 'Replace all': 'Reemplazar todo', '1 replaced': '1 reemplazo', '{0} replaced': '{0} reemplazos', '{0} of {1} words': '{0} de {1} palabras',
     'Note': 'Nota', 'Tip': 'Consejo', 'Warning': 'Atención', 'Important': 'Importante', 'Caution': 'Cuidado', 'Danger': 'Peligro', 'Info': 'Información', 'Example': 'Ejemplo', 'Question': 'Pregunta',
     'Copy': 'Copiar', 'Code copied': 'Código copiado', 'Markdown copied': 'Markdown copiado', 'Copied with formatting': 'Copiado con formato',
     'The browser did not allow copying': 'El navegador no permitió copiar',
