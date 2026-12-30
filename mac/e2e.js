@@ -13,6 +13,21 @@ const original = await read('Real.md');
 await until('opens the file it receives', () => $('#doc h1')?.textContent === 'Real file');
 await until('loads the image next to the document', () => $('#doc img')?.naturalWidth > 0);
 await until('opening does not touch the file', async () => await read('Real.md') === original);
+/* The window buttons are centred 26 px from the top and end at about 80 px */
+await until('lines the controls up with the window buttons', () => ['#menu', '#name', '#modes', '#aa', '#brand svg'].every(q => { const r = $(q).getBoundingClientRect(); return Math.abs(r.top + r.height / 2 - 26) < 1 }));
+$('#menu').click();
+await until('leaves room for the window buttons without the sidebar', () => $('#app').classList.contains('closed') && $('#menu').getBoundingClientRect().left >= 88);
+$('#menu').click();
+for (const theme of ['dark', 'light']) {
+  $(`#themes [data-v=${theme}]`).click();
+  await until(`the window follows the ${theme} theme`, () => matchMedia(`(prefers-color-scheme: ${theme})`).matches);
+}
+for (const mode of ['edit', 'read', 'edit', 'read']) { $(`#modes [data-v=${mode}]`).click(); await new Promise(r => setTimeout(r, 60)) }
+/* Only the glides: with reduced motion there are none, just short fades of colour */
+const strays = document.getAnimations().filter(a => a.constructor === Animation && a.effect.pseudoElement === '::before' && a.effect.target.matches('#modes [data-v=edit]'));
+if (strays.length) throw Error('a mark stays behind when the choice changes quickly');
+await ok('moves one mark, not several');
+$('#themes [data-v=auto]').click();
 $('#doc input[type=checkbox]').click();
 $('#save').click();
 await until('saves only the ticked task, keeping CRLF and BOM', async () => await read('Real.md') === original.replace('- [ ] Bread', '- [x] Bread'));
