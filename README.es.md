@@ -6,7 +6,7 @@ Abre un archivo Markdown y léelo como un documento bien hecho. El archivo sigue
 
 **[Abrir Mundum](https://ludodelot.github.io/mundum/)** · [English](README.md)
 
-![Un documento abierto en Mundum, con el índice a la izquierda](docs/reading.png)
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/reading-dark.png"><img src="docs/reading.png" alt="Un documento abierto en Mundum, con el índice a la izquierda"></picture>
 
 ## Qué hace
 
