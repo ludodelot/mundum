@@ -4,6 +4,8 @@
   const escape = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt() + ';');
   const el = (tag, className, text) => { const n = document.createElement(tag); if (className) n.className = className; if (text != null) n.textContent = text; return n };
 
+  const icon = name => `<svg class="i" aria-hidden="true"><use href="#i-${name}"/></svg>`;
+
   /* Syntax that marked does not know: [[wikilinks]], ==highlights==, [^footnotes] and $formulas$. */
   const inline = (name, start, pattern, read, html) => ({
     name, level: 'inline',
@@ -98,8 +100,10 @@
       if (!code) continue;
       const lang = /language-([\w+#-]+)/.exec(code.className)?.[1], source = code.textContent;
       if (lang && window.hljs?.getLanguage(lang)) code.innerHTML = hljs.highlight(source, { language: lang }).value;
-      const box = el('div', 'code'), button = el('button', '', t('Copy'));
+      const box = el('div', 'code'), button = el('button');
+      button.innerHTML = icon('copy') + t('Copy');
       button.onclick = () => onCopy(source);
+      if (lang) box.dataset.lang = lang;
       pre.replaceWith(box);
       box.append(pre, button);
     }
@@ -171,5 +175,5 @@
     if (!root.textContent.trim() && !root.querySelector('img')) root.replaceChildren(el('p', 'empty', t('This document is empty. Choose Edit to write.')));
   }
 
-  globalThis.Render = { render, escape, el };
+  globalThis.Render = { render, escape, el, icon };
 })();

@@ -7,6 +7,8 @@ t=$(mktemp -d)
 clean() { defaults delete "$id" 2>/dev/null || true; rm -rf "$HOME/Library/WebKit/$id" "$HOME/Library/Caches/$id"; }
 trap 'rm -rf "$t"; clean' EXIT
 clean
+# After a crash macOS asks whether to reopen the windows, and the test would wait for an answer
+defaults write "$id" ApplePersistenceIgnoreState -bool YES
 swiftc -D E2E -swift-version 5 -o "$t/Mundum" mac/Mundum.swift & compiler=$!
 ./mac/build.sh
 wait $compiler

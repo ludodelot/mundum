@@ -1,13 +1,13 @@
 /* The interface: open documents, reading and editing, search, saving. */
 {
 const $ = id => document.getElementById(id);
-const { t } = Strings, { escape, el } = Render, { native } = Files, { baseName, slug } = Core;
+const { t } = Strings, { escape, el, icon } = Render, { native } = Files, { baseName, slug } = Core;
 const app = $('app'), view = $('view'), page = $('doc'), source = $('src');
 const standalone = window.top === window; /* inside a frame the browser blocks saving and printing */
 const narrow = () => innerWidth <= 860;
 
 /* A document: { name, text, saved, handle, modified, crlf, bom, sample }. It has changes when text !== saved. */
-let docs = [], current = 0, mode = 'read', settings = { look: 'book', size: 0, lang: null };
+let docs = [], current = 0, mode = 'read', settings = { look: 'book', size: 0, lang: null, theme: 'auto' };
 const doc = () => docs[current];
 const changed = d => d.saved !== undefined && d.text !== d.saved;
 try { Object.assign(settings, JSON.parse(localStorage.getItem('mundum-settings') ?? '{}')) } catch {}
@@ -24,13 +24,14 @@ function draw() {
   d.before ? Changes.show(page, d.before) : Changes.hide(page);
   $('toc').replaceChildren(...headings.flatMap((h, i) => {
     if (h.tagName === 'H1') return [];
-    const b = el('button', 'l' + h.tagName[1], h.textContent);
+    const b = el('button', 'l' + h.tagName[1]);
+    b.append(el('span', '', h.textContent));
     b.dataset.i = i;
     return [b];
   }));
   $('toc-title').hidden = !$('toc').children.length;
-  const words = (page.textContent.match(/[\p{L}\p{N}]+/gu) ?? []).length;
-  $('name').replaceChildren(d.name, el('span', '', t('{0} words, {1} min', words.toLocaleString(Strings.lang), Math.max(1, Math.round(words / 220)))));
+  const words = page.querySelector(':scope>.empty') ? 0 : (page.textContent.match(/[\p{L}\p{N}]+/gu) ?? []).length;
+  $('name').replaceChildren(d.name, el('span', '', t('{0} words, {1} min', words.toLocaleString(Strings.lang), words && Math.max(1, Math.round(words / 220)))));
   document.title = d.name.replace(/\.\w+$/, '') + ' · Mundum';
   search();
   markCurrentHeading();
@@ -43,8 +44,9 @@ function drawFrame() {
   const editing = mode === 'edit';
   document.body.dataset.look = settings.look;
   document.body.dataset.mode = mode;
-  source.hidden = $('tools').hidden = !editing;
-  for (const [id, value] of [['modes', mode], ['looks', settings.look], ['langs', Strings.lang]])
+  $('pen').hidden = !editing;
+  settings.theme === 'auto' ? delete document.documentElement.dataset.theme : document.documentElement.dataset.theme = settings.theme;
+  for (const [id, value] of [['modes', mode], ['looks', settings.look], ['langs', Strings.lang], ['themes', settings.theme]])
     for (const b of $(id).children) b.setAttribute('aria-pressed', b.dataset.v === value);
   page.style.fontSize = settings.size ? `calc(var(--size)*${settings.look === 'page' ? .92 : 1} + ${settings.size}px)` : '';
   drawDocuments();
@@ -54,7 +56,8 @@ function drawFrame() {
 function drawDocuments() {
   $('docs').innerHTML = docs.map((d, i) => {
     const close = escape(t('Close {0}', d.name));
-    return `<div><button data-i="${i}" aria-current="${i === current}">${changed(d) ? `<i role="img" aria-label="${escape(t('Unsaved changes'))}"></i>` : ''}${escape(d.name)}</button><button data-close="${i}" aria-label="${close}" title="${close}">×</button></div>`;
+    const [, name, extension] = /^(.+?)(\.\w+)?$/.exec(d.name) ?? [, d.name];
+    return `<div><button data-i="${i}" aria-current="${i === current}">${escape(name)}<small>${escape(extension ?? '')}</small>${changed(d) ? `<i role="img" aria-label="${escape(t('Unsaved changes'))}"></i>` : ''}</button><button data-close="${i}" aria-label="${close}" title="${close}">${icon('close')}</button></div>`;
   }).join('');
   $('samples-note').hidden = !docs.some(untouchedSample);
 }
@@ -87,7 +90,12 @@ function show(i) {
 
 function setMode(m) { mode = m; drawFrame(); if (m === 'edit') source.focus({ preventScroll: true }) }
 const switchMode = () => setMode(mode === 'read' ? 'edit' : 'read');
-function toggleTask(n) { doc().before = null; source.value = doc().text = Core.toggleTask(doc().text, n); draw() }
+function toggleTask(n) {
+  doc().before = null;
+  source.value = doc().text = Core.toggleTask(doc().text, n);
+  draw();
+  page.querySelectorAll('li.task input')[n]?.focus({ preventScroll: true });
+}
 function resize(step) { settings.size = Math.min(8, Math.max(-3, settings.size + step)); drawFrame() }
 
 let toastTimer;
@@ -247,7 +255,8 @@ async function save() {
       await out.write(data);
       await out.close();
       const file = await d.handle.getFile();
-      d.modified = file.lastModified;
+      /* If another program wrote in between, -1 makes the next check read its version. */
+      d.modified = Core.decodeText(await Files.readText(file)).text === text ? file.lastModified : -1;
       d.name = file.name;
       toast(t('Saved'));
     } else {
@@ -334,22 +343,24 @@ function goTo(node) {
 function focusSearch() { app.classList.remove('closed'); $('find').focus(); $('find').select() }
 
 function markCurrentHeading() {
-  const top = view.getBoundingClientRect().top + 90;
+  const top = view.getBoundingClientRect().top + 130;
   let last = -1;
   for (let a = 0, b = headings.length - 1; a <= b;) { const m = a + b >> 1; headings[m].getBoundingClientRect().top < top ? (last = m, a = m + 1) : b = m - 1 }
   for (const b of $('toc').children) b.classList.toggle('on', +b.dataset.i === last);
+  const range = view.scrollHeight - view.clientHeight;
+  $('stroke').style.transform = `translateY(${range > 0 ? view.scrollTop / range * 640 : 0}px)`;
 }
 
 /* ---------- Editing tools ---------- */
 
-/* [name, label, text before the selection, text after it]. A leading \n means "at the start of the line". */
+/* [name, icon, text before the selection, text after it]. A leading \n means "at the start of the line". */
 const tools = () => [
-  [t('Bold'), '<b>B</b>', '**', '**'], [t('Italic'), '<i>I</i>', '*', '*'], [t('Highlight'), `<mark>${t('Highlight')}</mark>`, '==', '=='],
-  [t('Heading'), t('Heading'), '\n## ', ''], [t('List'), t('List'), '\n- ', ''], [t('Task'), t('Task'), '\n- [ ] ', ''], [t('Quote'), t('Quote'), '\n> ', ''],
-  [t('Link'), t('Link'), '[', '](https://)'], [t('Code'), t('Code'), '`', '`'],
-  [t('Table'), t('Table'), `\n\n| ${t('Column')} | ${t('Column')} |\n|---|---|\n| `, ' |  |\n'],
+  [t('Bold'), 'bold', '**', '**'], [t('Italic'), 'italic', '*', '*'], [t('Highlight'), 'mark', '==', '=='],
+  [t('Heading'), 'heading', '\n## ', ''], [t('List'), 'list', '\n- ', ''], [t('Task'), 'task', '\n- [ ] ', ''], [t('Quote'), 'quote', '\n> ', ''],
+  [t('Link'), 'link', '[', '](https://)'], [t('Code'), 'code', '`', '`'],
+  [t('Table'), 'table', `\n\n| ${t('Column')} | ${t('Column')} |\n|---|---|\n| `, ' |  |\n'],
 ];
-function drawTools() { $('tools').innerHTML = tools().map(([name, label], i) => `<button data-i="${i}" title="${name}" aria-label="${name}">${label}</button>`).join('') }
+function drawTools() { $('tools').innerHTML = tools().map(([name, image], i) => `<button data-i="${i}" title="${name}" aria-label="${name}">${icon(image)}</button>`).join('') }
 function insert(i) {
   const [, , before, after] = tools()[i], start = source.selectionStart, end = source.selectionEnd, selected = source.value.slice(start, end);
   source.focus();
@@ -417,6 +428,7 @@ $('changes-done').onclick = () => { doc().before = null; Changes.hide(page) };
 onButton('docs', b => b.close ? closeDocument(+b.close) : show(+b.i));
 onButton('modes', b => setMode(b.v));
 onButton('looks', b => { settings.look = b.v; drawFrame() });
+onButton('themes', b => { settings.theme = b.v; drawFrame() });
 onButton('langs', b => { settings.lang = b.v; setLanguage(b.v); show(current) });
 onButton('toc', b => {
   if (narrow()) { app.classList.add('closed'); if (mode === 'edit') setMode('read') }
@@ -460,7 +472,7 @@ addEventListener('paste', e => {
   if (text.trim()) newDocument(t('Pasted text.md'), Core.decodeText(text).text);
 });
 addEventListener('keydown', e => {
-  if (e.key === 'Escape') return togglePopover(false);
+  if (e.key === 'Escape') { if (narrow() && $('pop').hidden) app.classList.add('closed'); return togglePopover(false) }
   if (!(e.metaKey || e.ctrlKey) || e.altKey) return;
   const key = e.key.toLowerCase();
   if (native && 'eosfnpw'.includes(key)) return; /* the Mac app's menu handles these */
@@ -471,6 +483,7 @@ addEventListener('beforeunload', e => { if (standalone && !draftsSafe && docs.so
 
 /* ---------- Start ---------- */
 
+Glass.setUp();
 setLanguage(settings.lang); /* also loads the examples */
 if (narrow()) app.classList.add('closed');
 show(0);
