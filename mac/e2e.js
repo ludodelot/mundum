@@ -22,6 +22,10 @@ for (const theme of ['dark', 'light']) {
   $(`#themes [data-v=${theme}]`).click();
   await until(`the window follows the ${theme} theme`, () => matchMedia(`(prefers-color-scheme: ${theme})`).matches);
 }
+for (const look of ['modern', 'page', 'book']) { $(`#looks [data-v=${look}]`).click(); await new Promise(r => setTimeout(r, 60)) }
+const strays = document.getAnimations().filter(a => a.effect.pseudoElement === '::before' && $('#looks').contains(a.effect.target) && a.effect.target.dataset.v !== 'book');
+if (strays.length) throw Error('a mark stays behind when the choice changes quickly');
+await ok('moves one mark, not several');
 $('#themes [data-v=auto]').click();
 $('#doc input[type=checkbox]').click();
 $('#save').click();

@@ -17,9 +17,12 @@ globalThis.Motion = (() => {
     return { x, y, w: el.offsetWidth, h: el.offsetHeight };
   }
   const blend = (a, b, p) => Object.fromEntries(Object.keys(a).map(k => [k, a[k] + (b[k] - a[k]) * p]));
-  /* Where the mark is seen now, even halfway through a glide */
+  /* Where the mark is seen now, even halfway through a glide. Call it just before the mark changes place:
+     it also ends the glide, because WebKit keeps drawing a ::before that goes away while it moves. */
   function markOf(box) {
-    const flight = flights.get(box), progress = flight?.animation.effect.getComputedTiming().progress;
+    const flight = flights.get(box), progress = flight?.from && flight.animations[0].effect.getComputedTiming().progress;
+    flight?.animations.forEach(a => a.cancel());
+    flights.delete(box);
     return progress != null ? blend(flight.from, flight.to, progress) : place(box, box.querySelector(MARKS));
   }
   /* shift: how far the row itself is also moving */
@@ -28,18 +31,18 @@ globalThis.Motion = (() => {
     if (!active() || !to) return;
     const dx = from && from.x - to.x, dy = from && from.y - to.y;
     if (from && Math.abs(dx) + Math.abs(dy) + Math.abs(from.w - to.w) < 1) return;
-    const animation = from
+    const animations = [from
       ? el.animate([
         { transform: `translate(${dx}px,${dy - shift}px)`, width: from.w + 'px', height: from.h + 'px' },
         { transform: 'translate(0,0)', width: to.w + 'px', height: to.h + 'px' },
       ], { pseudoElement: '::before', duration: 620, easing: SPRING })
-      : el.animate([{ clipPath: 'inset(0 100% 0 0)' }, { clipPath: 'inset(0 0 0 0)' }], { pseudoElement: '::before', duration: 420, easing: OUT });
+      : el.animate([{ clipPath: 'inset(0 100% 0 0)' }, { clipPath: 'inset(0 0 0 0)' }], { pseudoElement: '::before', duration: 420, easing: OUT })];
     /* A drop of liquid gets longer and thinner while it travels */
     if (from) {
       const far = Math.min(1, Math.hypot(dx, dy) / 90), along = 1 + .12 * far, across = 1 - .1 * far, wide = Math.abs(dx) > Math.abs(dy);
-      el.animate([{ scale: '1' }, { scale: wide ? `${along} ${across}` : `${across} ${along}`, offset: .22 }, { scale: '1', offset: .7 }, { scale: '1' }], { pseudoElement: '::before', duration: 620, easing: 'ease-out' });
-      flights.set(box, { animation, from, to });
-    } else flights.delete(box);
+      animations.push(el.animate([{ scale: '1' }, { scale: wide ? `${along} ${across}` : `${across} ${along}`, offset: .22 }, { scale: '1', offset: .7 }, { scale: '1' }], { pseudoElement: '::before', duration: 620, easing: 'ease-out' }));
+    }
+    flights.set(box, { animations, from, to });
   }
 
   /* ---------- Things that change place ---------- */
