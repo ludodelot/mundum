@@ -36,6 +36,7 @@
 <symbol id="i-table" viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="14" rx="2.5"/><path d="M3.5 10h17M10 10v9"/></symbol>
 <symbol id="i-print" viewBox="0 0 24 24"><path d="M7 8V4h10v4M7 17H5a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2M7 14h10v6H7z"/></symbol>
 <symbol id="i-rich" viewBox="0 0 24 24"><rect x="5" y="3" width="14" height="18" rx="2.5"/><path d="M9 8h6M9 12h6M9 16h3"/></symbol>
+<symbol id="i-word" viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8zM14 3v5h5M8.5 12l1.5 5.5 2-5 2 5 1.5-5.5"/></symbol>
 <symbol id="i-copy" viewBox="0 0 24 24"><rect x="9" y="9" width="11" height="11" rx="2.5"/><path d="M15 5.5A2 2 0 0 0 13 4H6a2 2 0 0 0-2 2v7a2 2 0 0 0 1.5 2"/></symbol>
 <symbol id="i-tick" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></symbol>
 </svg>
@@ -45,7 +46,7 @@
 <div id="panel" class="glass">
 <div id="brand"><svg viewBox="50 76 412 360" aria-hidden="true"><path d="M63.6 327.9L221.6 101.9A42 42 0 0 1 298 126L298 218.6L379.6 101.9A42 42 0 0 1 456 126L456 262C456 342.1 429.1 374.7 417.5 416.1L417.5 294L410.5 294L410.5 416.1C398.9 374.7 372 342.1 372 262L372 259.4L290.4 376.1A42 42 0 0 1 221.6 327.9L272.5 255A22.7 22.7 0 0 0 235.3 229L132.4 376.1A42 42 0 0 1 63.6 327.9Z"/><circle id="drip" cx="414" cy="294" r="22"/></svg><b>Mundum</b></div>
 <div id="acts"><button id="open"><svg class="i" aria-hidden="true"><use href="#i-open"/></svg><span data-t>Open files</span></button><button id="open-folder" aria-label="Open a folder" title="Open a folder"><svg class="i" aria-hidden="true"><use href="#i-folder"/></svg></button><button id="new" aria-label="New document" title="New document"><svg class="i" aria-hidden="true"><use href="#i-new"/></svg></button></div>
-<input id="file" type="file" multiple hidden accept=".md,.markdown,.mdown,.mdx,.txt,text/markdown,text/plain,image/*">
+<input id="file" type="file" multiple hidden accept=".md,.markdown,.mdown,.mdx,.txt,text/markdown,text/plain,.docx,image/*">
 <label class="field"><svg class="i" aria-hidden="true"><use href="#i-find"/></svg><input id="find" type="search" placeholder="Find in document" aria-label="Find in document" autocomplete="off"></label>
 <p id="hits" role="status" hidden></p>
 <div id="swap" hidden><input id="by" type="text" placeholder="Replace with" aria-label="Replace with" autocomplete="off"><div><button id="swap-one" data-t>Replace</button><button id="swap-all" data-t>Replace all</button></div></div>
@@ -72,6 +73,7 @@
 <div class="row"><span data-t>Language</span><div class="seg" id="langs"><button data-v="en" lang="en">English</button><button data-v="es" lang="es">Español</button></div></div>
 <div class="acts">
 <button id="print"><svg class="i" aria-hidden="true"><use href="#i-print"/></svg><span data-t>Print or save as PDF</span></button>
+<button id="word"><svg class="i" aria-hidden="true"><use href="#i-word"/></svg><span data-t>Export to Word</span></button>
 <button id="rich"><svg class="i" aria-hidden="true"><use href="#i-rich"/></svg><span data-t>Copy with formatting, for Word or email</span></button>
 <button id="copy"><svg class="i" aria-hidden="true"><use href="#i-copy"/></svg><span data-t>Copy the Markdown</span></button>
 </div>
@@ -95,6 +97,9 @@
 <script src="src/writing.js"></script>
 <script src="src/paste.js"></script>
 <script src="src/editor.js"></script>
+<script src="src/zip.js"></script>
+<script src="src/formulas.js"></script>
+<script src="src/docx.js"></script>
 <script src="src/changes.js"></script>
 <script src="src/folding.js"></script>
 <script src="src/glass.js"></script>

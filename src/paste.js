@@ -17,6 +17,7 @@
     if (node.nodeType === 3) { const s = node.data.replace(/[ \t\r\n\f]+/g, ' ').replace(/\u00a0/g, ' '); return on.code ? s : escape(s) }
     if (node.nodeType !== 1 || SKIP.has(node.nodeName.toUpperCase()) || /ignore/.test(css(node, 'mso-list') ?? '')) return '';
     const tag = node.nodeName;
+    if (on.raw && tag === 'X-MD') return node.textContent;
     if (tag === 'BR') return on.cell ? ' ' : '\\\n';
     if (tag === 'IMG') { const src = node.getAttribute('src') ?? '', alt = escape(node.getAttribute('alt') ?? ''); return /^https?:/.test(src) || on.images?.(src) ? `![${alt}](${on.images?.(src) || src})` : '' }
     if (tag === 'CODE' || tag === 'KBD' || tag === 'SAMP' || tag === 'TT') { const s = node.textContent, tick = s.includes('`') ? '``' : '`'; return s.trim() ? tick + (tick === '``' ? ` ${s} ` : s) + tick : s }
@@ -55,8 +56,9 @@
     const width = Math.max(0, ...rows.map(r => r.length));
     if (!rows.length || !width) return '';
     if (rows.length === 1 && width === 1) return rows[0][0]; /* a table used as a box */
+    const side = [...node.querySelector('tr').children].map(c => ({ center: ' :---: |', right: ' ---: |' })[css(c, 'text-align') ?? c.getAttribute('align')] ?? ' --- |');
     const line = r => '| ' + Array.from({ length: width }, (_, i) => r[i] ?? '').join(' | ') + ' |';
-    return [line(rows[0].map(c => c.replace(/^\*\*([^*]+)\*\*$/, '$1'))), '|' + ' --- |'.repeat(width), ...rows.slice(1).map(line)].join('\n');
+    return [line(rows[0].map(c => c.replace(/^\*\*([^*]+)\*\*$/, '$1'))), '|' + Array.from({ length: width }, (_, i) => side[i] ?? ' --- |').join(''), ...rows.slice(1).map(line)].join('\n');
   }
 
   /* Word writes its lists as paragraphs: the level is in the style, and the bullet or number is text. */
@@ -119,5 +121,6 @@
     return text && text !== plain ? text : null;
   }
 
-  globalThis.Paste = { toMarkdown, read };
+  /* For documents that are already read into nodes: <x-md> holds Markdown that goes in as it is. */
+  globalThis.Paste = { toMarkdown, read, blocksOf: body => blocks(body, { raw: true }).join('\n\n') };
 })();

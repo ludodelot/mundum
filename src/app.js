@@ -150,7 +150,7 @@ function setLanguage(lang) {
 /* Each entry is a File or a FileSystemFileHandle. Only a handle can be saved back to the original file. */
 async function load(entries, focus = 0) {
   const added = [];
-  let failed = false, already;
+  let failed = false, already, skipped = 0;
   const findOpen = async handle => { for (const d of docs) if (d.handle && await Files.sameFile(d.handle, handle)) return d };
   for (const entry of [...entries]) {
     const handle = entry.getFile ? entry : null;
@@ -161,6 +161,14 @@ async function load(entries, focus = 0) {
       file = handle ? await handle.getFile() : entry;
     } catch { failed = true; continue }
     if (file.type.startsWith('image/') || Files.IMAGE.test(file.name)) { Files.addImage(file); continue }
+    if (Docx.NAME.test(file.name)) {
+      try {
+        const word = await Docx.open(await file.arrayBuffer());
+        added.push({ name: file.name.replace(Docx.NAME, '') + '.md', text: word.text, saved: '' });
+        skipped += word.skipped;
+      } catch (e) { console.error(e); failed = true }
+      continue;
+    }
     if (!Files.TEXT.test(file.name) && !/^text\//.test(file.type)) { failed = true; continue }
     const content = Core.decodeText(await Files.readText(file));
     added.push({ name: file.name, ...content, saved: content.text, handle, modified: file.lastModified });
@@ -169,7 +177,8 @@ async function load(entries, focus = 0) {
   if (added.length) docs = [...added, ...docs.filter(d => !untouchedSample(d))];
   if (added.length || already) show(Math.max(0, docs.indexOf(added[focus] ?? added[0] ?? already ?? before)));
   else draw();
-  if (failed) toast(t('Could not open it: only Markdown, text and images'));
+  if (failed) toast(t('Could not open it: only Markdown, Word, text and images'));
+  else if (skipped) toast(skipped === 1 ? t('1 picture could not be read') : t('{0} pictures could not be read', skipped));
 }
 
 function newDocument(name = t('Untitled.md'), text = '# ') {
@@ -190,8 +199,8 @@ async function pickFiles() {
   if (native) { const ids = await native({ do: 'open' }); if (ids.length) load(ids.map(Files.nativeHandle)); return }
   if (!standalone || !window.showOpenFilePicker) return $('file').click();
   try {
-    load(await showOpenFilePicker({ multiple: true, types: [{ description: t('Markdown, text and images'), accept: {
-      'text/markdown': ['.md', '.markdown', '.mdown', '.mdx'], 'text/plain': ['.txt'], 'image/*': ['.png', '.jpg', '.jpeg', '.webp', '.gif', '.svg'],
+    load(await showOpenFilePicker({ multiple: true, types: [{ description: t('Markdown, Word, text and images'), accept: {
+      [Docx.TYPE]: ['.docx'],      'text/markdown': ['.md', '.markdown', '.mdown', '.mdx'], 'text/plain': ['.txt'], 'image/*': ['.png', '.jpg', '.jpeg', '.webp', '.gif', '.svg'],
     } }] }));
   } catch (e) { if (e.name !== 'AbortError') $('file').click() }
 }
@@ -270,6 +279,25 @@ function drawTree() {
 
 /* ---------- Saving and copying ---------- */
 
+function download(blob, name) {
+  const a = el('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = name;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 9000);
+}
+
+async function exportWord() {
+  togglePopover(false);
+  try {
+    draw();
+    const name = Core.baseName(doc().name) + '.docx', blob = await Docx.save(page, { name, lang: Strings.lang });
+    if (!native) { download(blob, name); return toast(t('Word document downloaded')) }
+    const url = await new Promise(ok => { const r = new FileReader; r.onload = () => ok(r.result); r.readAsDataURL(blob) });
+    if (await native({ do: 'export', name, bytes: url.slice(url.indexOf(',') + 1) })) toast(t('Exported to Word'));
+  } catch (e) { console.error(e); toast(t('Could not export the document')) }
+}
+
 async function save() {
   const d = doc(), data = Core.encodeText(d), text = d.text;
   if (!standalone) return;
@@ -290,11 +318,7 @@ async function save() {
       d.name = file.name;
       toast(t('Saved'));
     } else {
-      const a = el('a');
-      a.href = URL.createObjectURL(new Blob([data], { type: 'text/markdown' }));
-      a.download = d.name;
-      a.click();
-      setTimeout(() => URL.revokeObjectURL(a.href), 9000);
+      download(new Blob([data], { type: 'text/markdown' }), d.name);
       toast(t('Downloaded with your changes'));
     }
     d.saved = text;
@@ -457,6 +481,8 @@ $('save').onclick = save;
 $('print').onclick = printDocument;
 $('print').hidden = !standalone;
 $('rich').onclick = copyFormatted;
+$('word').onclick = exportWord;
+$('word').hidden = !standalone;
 $('copy').onclick = () => copy(doc().text, t('Markdown copied'));
 $('menu').onclick = () => toggleSidebar();
 $('aa').onclick = () => togglePopover($('pop').hidden);
@@ -553,7 +579,7 @@ if (standalone && 'serviceWorker' in navigator && /^https?:$/.test(location.prot
 /* What the Mac app can ask for. */
 const commands = {
   new: write, open: pickFiles, openFolder: () => openFolder(), save, close: () => closeDocument(current), print: printDocument,
-  copyFormatted, find: focusSearch, switchMode, sidebar: () => toggleSidebar(), larger: () => resize(1), smaller: () => resize(-1),
+  copyFormatted, exportWord, find: focusSearch, switchMode, sidebar: () => toggleSidebar(), larger: () => resize(1), smaller: () => resize(-1),
 };
 window.Mundum = { keepDrafts, open: ids => load(ids.map(Files.nativeHandle)), openFolder, fullScreen: on => document.documentElement.classList.toggle('full', on), command: name => commands[name]?.() };
 if (native) recovered.then(() => native({ do: 'start' })).then(async r => {

@@ -14,7 +14,8 @@ Open a Markdown file and read it as a well-made document. The file stays yours: 
 - **Understands your Markdown.** Tables, tasks, highlighted code, footnotes, `$formulas$`, front matter and Obsidian's syntax: `[[links]]`, `==highlights==` and `> [!note]` callouts.
 - **Edits and saves.** Write on one side and see the result on the other. Chrome, Edge and the Mac app save to the original file. Safari and Firefox download a copy.
 - **Shows what changed.** When another program or an AI agent edits the open file, Mundum refreshes it, marks the new parts and takes you to each one.
-- **Goes elsewhere.** Save a PDF from the print dialog, or copy with formatting and paste into Word or an email.
+- **Opens and exports Word files.** A `.docx` becomes Markdown with its tables, pictures, footnotes and formulas, and the original is never touched. Any document goes back out as a real `.docx`.
+- **Goes elsewhere.** Save a PDF from the print dialog, or copy with formatting and paste into an email.
 - **Keeps unsaved work.** Close the window or lose power: what you had not saved is there when you come back.
 - **Leaves your file alone.** Opening never changes it, and ticking a task changes one character. If the file changed on disk while you were editing, Mundum asks before replacing it.
 - **Speaks English and Spanish.** It follows your system language, and you can switch under **Aa**.
@@ -75,6 +76,9 @@ npm test    # needs Node 20 or later
 | `src/core.js` | Text functions, with tests |
 | `src/render.js` | From Markdown to the page you read |
 | `src/files.js` | Files, folders and images |
+| `src/writing.js`, `src/editor.js` | Lists, tables and shortcuts while you write |
+| `src/paste.js` | From formatted text to Markdown |
+| `src/docx.js`, `src/formulas.js`, `src/zip.js` | Reading and writing Word files |
 | `src/app.js` | The interface, opening and saving |
 | `src/glass.js` | The glass that bends what is behind it, for Chromium |
 | `src/motion.js` | Animations: what changes place slides there |

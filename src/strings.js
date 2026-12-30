@@ -12,6 +12,9 @@
     'Copy with formatting, for Word or email': 'Copiar con formato, para Word o correo', 'Copy the Markdown': 'Copiar el Markdown',
     'Formatting': 'Formato', 'Markdown text': 'Texto en Markdown', 'Drop your Markdown files here': 'Suelta aquí tus archivos Markdown',
     'Bold': 'Negrita', 'Italic': 'Cursiva', 'Highlight': 'Resaltar', 'Heading': 'Título', 'List': 'Lista', 'Task': 'Tarea', 'Quote': 'Cita', 'Link': 'Enlace', 'Code': 'Código', 'Table': 'Tabla', 'Column': 'Columna',
+    'Could not open it: only Markdown, Word, text and images': 'No se pudo abrir: solo Markdown, Word, texto e imágenes', 'Markdown, Word, text and images': 'Markdown, Word, texto e imágenes',
+    '1 picture could not be read': 'No se pudo leer 1 imagen', '{0} pictures could not be read': 'No se pudieron leer {0} imágenes',
+    'Export to Word': 'Exportar a Word', 'Exported to Word': 'Exportado a Word', 'Word document downloaded': 'Documento de Word descargado', 'Could not export the document': 'No se pudo exportar el documento',
     'Numbered list': 'Lista numerada', 'Add row': 'Añadir fila', 'Add column': 'Añadir columna', 'Align column': 'Alinear columna', 'Delete row': 'Eliminar fila', 'Delete column': 'Eliminar columna',
     'Replace with': 'Reemplazar por', 'Replace': 'Reemplazar', 'Replace all': 'Reemplazar todo', '1 replaced': '1 reemplazo', '{0} replaced': '{0} reemplazos', '{0} of {1} words': '{0} de {1} palabras',
     'Note': 'Nota', 'Tip': 'Consejo', 'Warning': 'Atención', 'Important': 'Importante', 'Caution': 'Cuidado', 'Danger': 'Peligro', 'Info': 'Información', 'Example': 'Ejemplo', 'Question': 'Pregunta',
@@ -21,7 +24,7 @@
     '{0}. Open the image or its folder too to see it': '{0}. Abre también la imagen o su carpeta para verla', '{0}. Could not be loaded': '{0}. No se pudo cargar',
     'This document is empty. Choose Edit to write.': 'Este documento está vacío. Pulsa Editar para escribir.',
     '{0} words, {1} min': '{0} palabras, {1} min', 'Close {0}': 'Cerrar {0}', 'Untitled.md': 'Sin título.md', 'Pasted text.md': 'Texto pegado.md',
-    'Could not open it: only Markdown, text and images': 'No se pudo abrir: solo archivos Markdown, texto e imágenes',
+
     '“{0}” has unsaved changes. Close it and lose them?': '«{0}» tiene cambios sin guardar. ¿Cerrarlo y perderlos?',
     '“{0}” changed on disk after you opened it. Replace it with your version?': '«{0}» ha cambiado en el disco desde que lo abriste. ¿Reemplazarlo por tu versión?',
     'Reading the folder…': 'Leyendo la carpeta…', 'Could not open the folder': 'No se pudo abrir la carpeta',
@@ -31,7 +34,7 @@
     'Fold or unfold {0}': 'Plegar o desplegar {0}', 'Click to fold. Option-click to fold every section of this level': 'Pulsa para plegar. Con Opción, pliega todas las secciones de este nivel',
     '1 change': '1 cambio', '{0} changes': '{0} cambios', 'Next': 'Siguiente', 'Got it': 'Entendido',
     'Saved': 'Guardado', 'Downloaded with your changes': 'Descargado con tus cambios', 'Could not save. Your text is still here': 'No se pudo guardar. Tu texto sigue aquí',
-    '“{0}” is not in the folder': '«{0}» no está en la carpeta', '“{0}” is not open': '«{0}» no está abierto', 'Markdown, text and images': 'Markdown, texto e imágenes',
+    '“{0}” is not in the folder': '«{0}» no está en la carpeta', '“{0}” is not open': '«{0}» no está abierto',
   };
   const dictionaries = { en: {}, es };
   let lang = 'en';
