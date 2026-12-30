@@ -120,7 +120,7 @@ globalThis.Motion = (() => {
     }
   }
 
-  /* A new theme goes over the window like a wide highlighter stroke. */
+  /* A new theme goes over the window like one wide stroke of ink. */
   let wipe;
   function theme(change) {
     if (!active() || !document.startViewTransition) return change();
