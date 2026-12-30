@@ -10,9 +10,10 @@ Abre un archivo Markdown y léelo como un documento bien hecho. El archivo sigue
 
 ## Qué hace
 
-- **Lee bien.** Tres estilos (Libro, Moderno y Hoja), tamaño ajustable, índice, búsqueda, secciones que se pliegan y modo oscuro.
-- **Entiende tu Markdown.** Tablas, tareas, código con color, notas al pie, fórmulas `$x^2$`, propiedades iniciales y la sintaxis de Obsidian: `[[enlaces]]`, `==resaltado==` y avisos `> [!note]`.
+- **Lee bien.** Tres estilos (Libro, Moderno y Hoja), tamaño ajustable, índice, búsqueda que no distingue acentos, secciones que se pliegan y modo oscuro.
+- **Entiende tu Markdown.** Tablas, tareas, código con color, notas al pie, fórmulas `$x^2$`, propiedades iniciales y la sintaxis de Obsidian: `[[enlaces]]`, `==resaltado==` y avisos `> [!note]`. Los bloques ` ```mermaid ` se convierten en diagramas, dibujados en tu equipo.
 - **Edita y guarda.** Escribes a un lado y ves el resultado al otro. En Chrome y Edge guarda en el archivo original; en Safari y Firefox descarga una copia.
+- **Conecta tus notas.** Abre una carpeta y busca en el texto de todas sus notas. Cada nota muestra qué notas la enlazan, con la línea que lo hace.
 - **Enseña qué cambió.** Si otro programa o un agente de IA edita el archivo abierto, Mundum lo actualiza, marca lo nuevo y te lleva a cada cambio.
 - **Sale a otros sitios.** PDF desde el diálogo de impresión, o copiado con formato para pegarlo en Word o en un correo.
 - **Guarda lo que no guardaste.** Si cierras la ventana o se va la luz, lo que no habías guardado sigue ahí al volver.
@@ -72,6 +73,7 @@ npm test    # necesita Node 20 o posterior
 |---|---|
 | `src/core.js` | Funciones de texto, con pruebas |
 | `src/render.js` | De Markdown a la página que lees |
+| `src/diagram.html`, `src/diagram.js` | El marco oculto donde Mermaid dibuja los diagramas |
 | `src/files.js` | Archivos, carpetas e imágenes |
 | `src/app.js` | Interfaz, apertura y guardado |
 | `src/strings.js` | Textos en inglés y español |
@@ -87,4 +89,4 @@ Si quieres ayudar, empieza por [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Licencia
 
-[MIT](LICENSE). Incluye [marked](https://github.com/markedjs/marked), [DOMPurify](https://github.com/cure53/DOMPurify), [highlight.js](https://github.com/highlightjs/highlight.js) y [KaTeX](https://github.com/KaTeX/KaTeX), y las tipografías Literata, Instrument Sans y JetBrains Mono, cada una con su propia licencia.
+[MIT](LICENSE). Incluye [marked](https://github.com/markedjs/marked), [DOMPurify](https://github.com/cure53/DOMPurify), [highlight.js](https://github.com/highlightjs/highlight.js), [KaTeX](https://github.com/KaTeX/KaTeX) y [Mermaid](https://github.com/mermaid-js/mermaid), y las tipografías Literata, Instrument Sans y JetBrains Mono, cada una con su propia licencia.

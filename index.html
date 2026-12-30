@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none';script-src 'self';style-src 'self';font-src 'self';img-src 'self' data: blob: https:;connect-src 'self';manifest-src 'self';worker-src 'self';base-uri 'none';form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none';script-src 'self';style-src 'self';font-src 'self';img-src 'self' data: blob: https:;connect-src 'self';manifest-src 'self';worker-src 'self';frame-src 'self';base-uri 'none';form-action 'none'">
 <title>Mundum</title>
 <meta name="description" content="Open your Markdown files and read them as well-made documents.">
 <link rel="icon" href="icons/mundum.svg" type="image/svg+xml">
@@ -20,9 +20,10 @@
 <input id="find" type="search" placeholder="Find in document" aria-label="Find in document" autocomplete="off">
 <p id="hits" role="status" hidden></p>
 <h2 id="toc-title" data-t>Outline</h2><nav id="toc" aria-labelledby="toc-title"></nav>
+<div id="backlinks" hidden><h2 id="links-title" data-t>Linked from</h2><nav id="links" aria-labelledby="links-title"></nav></div>
 <h2 data-t>Documents</h2><nav id="docs" aria-label="Documents"></nav>
 <button id="new" data-t>New document</button>
-<div id="folder" hidden><h2 id="folder-name"></h2><input id="filter" type="search" placeholder="Filter files" aria-label="Filter files in the folder" autocomplete="off"><nav id="tree" aria-labelledby="folder-name"></nav></div>
+<div id="folder" hidden><h2 id="folder-name"></h2><input id="filter" type="search" placeholder="Search the folder" aria-label="Search names and text in the folder" autocomplete="off"><nav id="tree" aria-labelledby="folder-name"></nav></div>
 <small><span data-t>Your files stay on this computer. Nothing is uploaded.</span> <span id="samples-note" data-t>The three documents above are made-up examples.</span></small>
 </aside>
 <main>

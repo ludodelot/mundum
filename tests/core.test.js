@@ -72,3 +72,39 @@ test('long texts parsed in pieces give the same page', () => {
     }
   }
 });
+
+test('finds the notes a text links to', () => {
+  const text = '---\nlink: "[[Not this]]"\n---\nSee [[Pan de aceite]], [[Plan#Costs|the costs]] and ![[Diagram]].\n'
+    + 'Also [the recipe](recetas/Pan%20de%20aceite.md#masa "Bread"), [web](https://a.b/c.md), [mail](mailto:a@b.c) and [top](#arriba).\n'
+    + '![photo](foto.png) ![[foto.jpg]] `[[in code]]`\n```\n[[in a block]]\n```\n';
+  assert.deepEqual(Core.linkTargets(text).map(l => l.target), ['Pan de aceite', 'Plan', 'Diagram', 'recetas/Pan de aceite.md']);
+  assert.deepEqual(Core.linesLinkingTo(text, 'notas/Pan de aceite.md'), [
+    'See [[Pan de aceite]], [[Plan#Costs|the costs]] and ![[Diagram]].',
+    'Also [the recipe](recetas/Pan%20de%20aceite.md#masa "Bread"), [web](https://a.b/c.md), [mail](mailto:a@b.c) and [top](#arriba).',
+  ]);
+  assert.deepEqual(Core.linesLinkingTo(text, 'Pan.md'), []);
+});
+
+test('finds text ignoring case and accents, with a short excerpt', () => {
+  const text = '# Café\n\nLa CAFETERÍA abre en marzo.\nOtra línea\n' + 'x'.repeat(200) + ' cafetería ' + 'y'.repeat(200);
+  const r = Core.findInText(text, 'cafeteria');
+  assert.equal(r.length, 2);
+  assert.deepEqual(r[0], { line: 2, before: 'La ', match: 'CAFETERÍA', after: ' abre en marzo.' });
+  assert.equal(r[1].match, 'cafetería');
+  assert.ok(r[1].before.startsWith('…') && r[1].after.endsWith('…') && r[1].before.length < 50);
+  assert.deepEqual(Core.findInText(text, 'café', 1).map(h => h.match), ['Café']);
+  assert.deepEqual(Core.findInText('e\u0301te\u0301', 'ete'), [{ line: 0, before: '', match: 'e\u0301te\u0301', after: '' }]);
+  assert.deepEqual(Core.findInText(text, '  '), []);
+  assert.deepEqual(Core.findInText(text, 'nada'), []);
+});
+
+test('matches keep the original positions', () => {
+  assert.deepEqual(Core.matches('Café, CAFE y cafe\u0301!', 'cafe'), [[0, 4], [6, 10], [13, 18]]);
+  assert.deepEqual(Core.matches('🙂 Niño', 'nino'), [[3, 7]]);
+  assert.deepEqual(Core.matches('abc', ''), []);
+});
+
+test('turns a line of Markdown into plain words', () => {
+  assert.equal(Core.plainLine('> - [ ] See **[[Plan#Costs]]** and [the recipe](pan.md) or [[Pan|el pan]]'), 'See Plan › Costs and the recipe or el pan');
+  assert.equal(Core.plainLine('## Title with `code` and ==mark=='), 'Title with code and mark');
+});

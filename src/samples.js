@@ -16,6 +16,12 @@ The expensive part of opening late is not the rent, it is **missing spring**. So
 
 The licence and the espresso machine set the pace. Everything else fits in the gaps.
 
+\`\`\`mermaid
+flowchart LR
+  L[Licence] --> W[Building work] --> T[Menu tasting] --> O((Opening day))
+  M[Espresso machine] --> T
+\`\`\`
+
 - [x] Sign the lease
 - [x] Apply for the business licence
 - [ ] Reserve the espresso machine
@@ -119,6 +125,12 @@ Lo más caro de abrir tarde no es el alquiler, sino **perder la primavera**. Por
 ## Qué hacemos primero
 
 La licencia y la máquina de espresso marcan el ritmo. Todo lo demás cabe en los huecos.
+
+\`\`\`mermaid
+flowchart LR
+  L[Licencia] --> W[Obra] --> T[Prueba de carta] --> O((Apertura))
+  M[Máquina de espresso] --> T
+\`\`\`
 
 - [x] Firmar el alquiler del local
 - [x] Pedir la licencia de actividad

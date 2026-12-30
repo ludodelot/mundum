@@ -121,7 +121,71 @@
     return marked.parser(tokens);
   }
 
-  const api = { outsideCode, splitFrontmatter, takeFootnotes, toggleTask, decodeText, encodeText, baseName, slug, diff, MATH, parseMarkdown };
+  /* The notes a text links to, with the line of each link: [[Note]], [[Note#Section|label]], ![[Note]] and [label](note.md).
+     Web addresses, images and links inside code are left out. */
+  const PICTURE = /\.(png|jpe?g|gif|webp|svg|avif|bmp|pdf)$/i;
+  function linkTargets(text) {
+    const links = [], { body } = splitFrontmatter(text), decode = s => { try { return decodeURIComponent(s) } catch { return s } };
+    outsideCode(body, line => {
+      const plain = line.replace(/`[^`\n]*`/g, '');
+      for (const m of plain.matchAll(/!?\[\[([^\]|#\n]*)(?:#[^\]|\n]*)?(?:\|[^\]\n]*)?\]\]/g)) links.push({ target: m[1].trim(), line });
+      for (const m of plain.matchAll(/(?<!!)\[[^\]\n]*\]\(\s*<?([^)\s>]+)>?(?:\s+["'][^)\n]*["'])?\s*\)/g)) {
+        const target = decode(m[1].split('#')[0]);
+        if (target && !/^[a-z][\w+.-]*:/i.test(target)) links.push({ target, line });
+      }
+      return line;
+    });
+    return links.filter(l => l.target && !PICTURE.test(l.target));
+  }
+
+  /* The lines of a text that link to the note called name ("Plan.md", "notes/Plan.md"). */
+  function linesLinkingTo(text, name) {
+    const base = baseName(name), lower = text.toLowerCase();
+    if (!lower.includes(base) && !lower.includes(encodeURI(base).toLowerCase())) return []; /* most notes do not even mention it */
+    return [...new Set(linkTargets(text).filter(l => baseName(l.target) === base).map(l => l.line.trim()))];
+  }
+
+  /* A line of Markdown as plain words, for excerpts in the sidebar. */
+  const plainLine = line => line
+    .replace(/!?\[\[([^\]|\n]*?)(?:\|([^\]\n]*))?\]\]/g, (all, to, label) => label ?? to.replace('#', ' › '))
+    .replace(/!?\[([^\]\n]*)\]\([^)\n]*\)/g, '$1')
+    .replace(/^\s*(?:#{1,6}\s+|>\s*|[-*+]\s+(?:\[[ xX]\]\s+)?|\d+[.)]\s+)+/, '')
+    .replace(/\*\*|__|==|~~|`/g, '').trim();
+
+  /* Where a word or phrase appears, case and accents aside ("cafeteria" finds "Cafetería"): [[start, end]] in the original text. */
+  const fold = s => s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
+  function matches(text, query) {
+    const wanted = fold(query.trim()), found = [];
+    if (!wanted || !fold(text).includes(wanted)) return found;
+    let flat = '', i = 0;
+    const from = []; /* from[k]: where the character that gave flat[k] starts in text */
+    for (const ch of text) {
+      const f = fold(ch);
+      for (let k = 0; k < f.length; k++) from.push(i);
+      flat += f;
+      i += ch.length;
+    }
+    from.push(text.length);
+    /* The end is where the next folded character starts, so accents written as separate marks stay with their letter */
+    for (let at = flat.indexOf(wanted); at >= 0; at = flat.indexOf(wanted, at + wanted.length)) found.push([from[at], from[at + wanted.length]]);
+    return found;
+  }
+
+  /* Up to max lines of a text where the query appears, each cut to about 110 characters around the first match.
+     Returns [{ line, before, match, after }], line counted from 0. */
+  function findInText(text, query, max = 3) {
+    const found = [], lines = text.split('\n');
+    if (!matches(text, query).length) return found;
+    for (let i = 0; i < lines.length && found.length < max; i++) {
+      const line = lines[i], [hit] = matches(line, query);
+      if (!hit) continue;
+      const [start, end] = hit, from = Math.max(0, start - 40), to = Math.min(line.length, end + 70);
+      found.push({ line: i, before: (from ? '…' : '') + line.slice(from, start).trimStart(), match: line.slice(start, end), after: line.slice(end, to).trimEnd() + (to < line.length ? '…' : '') });
+    }
+    return found;
+  }
+
+  const api = { outsideCode, splitFrontmatter, takeFootnotes, toggleTask, decodeText, encodeText, baseName, slug, diff, MATH, parseMarkdown, linkTargets, linesLinkingTo, plainLine, matches, findInText };
   if (typeof module === 'object' && module.exports) module.exports = api;
   else globalThis.Core = api;
 })();

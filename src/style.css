@@ -28,6 +28,7 @@ button{border:0;background:none;min-height:44px;padding:0 14px;border-radius:8px
 
 aside{background:var(--side);color:#fff;display:flex;flex-direction:column;overflow-y:auto;padding:16px 12px 20px}
 aside :focus-visible{outline-color:#fff}
+aside>*{flex:none} /* a long sidebar scrolls instead of squeezing the search box */
 #brand{display:flex;align-items:center;gap:10px;margin:0 8px 16px;font:650 23px/1 var(--book);letter-spacing:-.02em}#brand img{width:32px;height:32px;border-radius:8px;box-shadow:0 0 0 1px #ffffff40}
 aside h2{font-size:14px;font-weight:500;margin:22px 10px 4px;color:#d5dcff}
 aside button{display:block;width:100%;text-align:left;padding:8px 10px;line-height:1.3;overflow-wrap:anywhere}
@@ -40,6 +41,9 @@ aside button[aria-current=true]{background:#fff;color:#1b2f9c;font-weight:600}
 #find,#filter{width:100%;height:44px;margin-top:10px;padding:0 12px;border:1px solid #ffffff66;border-radius:8px;background:none;color:#fff}
 #find::placeholder,#filter::placeholder{color:#d5dcff}
 #hits{margin:6px 10px 0;font-size:14px;color:#d5dcff}
+#links button,#tree .hit{font-size:15px;min-height:36px}#links b,#tree .hit b{display:block;font-weight:600}
+#links span,#tree .hit span{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;margin-top:2px;font-size:13px;line-height:1.35;color:#d5dcff}
+#tree .hit mark{background:#ffec70;color:#1b2f9c;border-radius:3px;padding:0 2px}
 #toc button{font-size:15px;min-height:36px}#toc .l3{padding-left:24px;color:#d5dcff}
 #toc button.on{box-shadow:inset 0 0 0 1px #ffffff80;color:#fff}
 aside small{margin:auto 10px 0;padding-top:24px;font-size:13px;color:#d5dcff}
@@ -118,6 +122,11 @@ article hr{border:0;height:1px;background:var(--line);margin:2.8em 0}
 .notes{border-top:1px solid var(--line);padding-top:1.2em;margin-top:3em;font-size:.86em}
 sup a{text-decoration:none;font-family:var(--ui);padding:0 .15em}
 .empty{color:var(--soft)}
+/* Diagrams: drawn in a hidden frame, shown as pictures */
+.drawing{position:fixed;left:-12000px;top:0;width:1200px;height:900px;border:0;visibility:hidden;pointer-events:none}
+.diagram{margin:1.8em 0}.diagram>img{margin:auto;border-radius:0}
+.diagram.waiting pre{opacity:.55}
+.diagram .broken{margin:0 0 .5em;font:14px/1.4 var(--ui);color:var(--bad)}
 /* What another program changed */
 .new,.cut,.cut-after{position:relative}
 .new{background:var(--new);box-shadow:0 0 0 .25em var(--new);border-radius:2px}
@@ -147,4 +156,4 @@ aside,header,#tools,#src,#toast,#changes,.fold,.code button,button.noimg{display
 body #view,[data-mode=edit] #view{display:block!important;overflow:visible;background:none;container-type:normal}
 body article,[data-look=page] article{max-width:none;min-height:0;margin:0;padding:0;box-shadow:none;font-size:11.5pt!important}
 article h1{font-size:2.4em!important}article>h1,article>h2,article>h3,article>h4,article>h5,article>h6{margin-left:0;padding-left:0}article h1,article h2,article h3{break-after:avoid}.call,.code,article tr,article img,article blockquote{break-inside:avoid}
-.closed::after{display:none}.new{background:none;box-shadow:none}.cut::before,.cut-after::after{display:none}.code pre{white-space:pre-wrap}.scroll{overflow:visible}}
+.closed::after{display:none}.diagram img.dark{filter:invert(1) hue-rotate(180deg)}.new{background:none;box-shadow:none}.cut::before,.cut-after::after{display:none}.code pre{white-space:pre-wrap}.scroll{overflow:visible}}

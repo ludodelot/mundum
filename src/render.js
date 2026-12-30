@@ -128,6 +128,52 @@
     window.katex ? drawAll() : loadKatex().then(drawAll, () => {});
   }
 
+  /* ```mermaid blocks become diagrams. Mermaid draws in a hidden frame (src/diagram.html), loaded the first time a document
+     needs it, and the result comes back as a picture: its styles never reach the page and nothing in it can run. */
+  let frame, frameReady, asked = 0;
+  const waiting = new Map, pictures = new Map; /* "theme\nsource" -> data URL, so drawing the page again does not flicker */
+  const darkPage = () => (document.documentElement.dataset.theme ?? (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light')) === 'dark';
+  const diagramTheme = () => darkPage() ? 'dark' : 'neutral';
+  const openFrame = () => frameReady ??= new Promise((ok, no) => {
+    frame = el('iframe', 'drawing');
+    frame.src = 'src/diagram.html';
+    frame.tabIndex = -1;
+    frame.setAttribute('aria-hidden', 'true');
+    addEventListener('message', e => {
+      if (!frame || e.source !== frame.contentWindow) return;
+      const { id, svg, error, ready } = e.data ?? {};
+      if (ready) return ok();
+      waiting.get(id)?.({ svg, error });
+      waiting.delete(id);
+    });
+    setTimeout(() => no(new Error(t('The diagram tool did not start'))), 30000);
+    document.body.append(frame);
+  });
+  async function drawDiagram(source, theme) {
+    const key = theme + '\n' + source;
+    if (pictures.has(key)) return pictures.get(key);
+    await openFrame();
+    const id = ++asked, { svg, error } = await new Promise(ok => { waiting.set(id, ok); frame.contentWindow.postMessage({ id, source, theme }, '*') });
+    if (error != null) throw new Error(error);
+    if (pictures.size > 200) pictures.clear();
+    pictures.set(key, 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg));
+    return pictures.get(key);
+  }
+  function drawDiagrams(root) {
+    const theme = diagramTheme();
+    for (const code of root.querySelectorAll('pre>code.language-mermaid')) {
+      const source = code.textContent.trim(), box = el('div', 'diagram'), pre = code.parentElement;
+      box.dataset.diagram = source;
+      pre.replaceWith(box);
+      box.append(pre); /* the text shows until the picture is ready */
+      const show = url => { const img = el('img', theme); img.alt = t('Diagram'); img.src = url; box.replaceChildren(img) };
+      const known = pictures.get(theme + '\n' + source);
+      if (known) { show(known); continue }
+      box.classList.add('waiting');
+      drawDiagram(source, theme).then(show, e => box.prepend(el('p', 'broken', t('This diagram could not be drawn: {0}', e.message)))).finally(() => box.classList.remove('waiting'));
+    }
+  }
+
   /* Local images are looked up near the document. Web images wait for a click, so opening a file sends nothing. */
   function drawImages(root, doc) {
     for (const img of root.querySelectorAll('img[data-src]')) {
@@ -166,6 +212,7 @@
     drawTables(root);
     addFootnotes(root, notes);
     drawFormulas(root);
+    drawDiagrams(root);
     drawCode(root, onCopy);
     drawImages(root, doc);
     if (!root.textContent.trim() && !root.querySelector('img')) root.replaceChildren(el('p', 'empty', t('This document is empty. Choose Edit to write.')));

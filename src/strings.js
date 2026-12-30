@@ -3,7 +3,7 @@
   const es = {
     'Documents and outline': 'Documentos e índice', 'Open files': 'Abrir archivos', 'Folder': 'Carpeta',
     'Find in document': 'Buscar en el documento', 'Outline': 'Índice', 'Documents': 'Documentos', 'New document': 'Nuevo documento',
-    'Filter files': 'Filtrar archivos', 'Filter files in the folder': 'Filtrar archivos de la carpeta',
+    'Search the folder': 'Buscar en la carpeta', 'Search names and text in the folder': 'Buscar nombres y texto en la carpeta', 'Linked from': 'Enlazado desde',
     'Your files stay on this computer. Nothing is uploaded.': 'Tus archivos se quedan en este equipo: no se suben a ningún sitio.',
     'The three documents above are made-up examples.': 'Los tres documentos de arriba son ejemplos inventados.',
     'Show or hide the sidebar': 'Mostrar u ocultar el panel', 'Read': 'Leer', 'Edit': 'Editar', 'Save': 'Guardar', 'Text appearance': 'Aspecto del texto',
@@ -29,6 +29,9 @@
     'Fold or unfold {0}': 'Plegar o desplegar {0}', 'Click to fold. Option-click to fold every section of this level': 'Pulsa para plegar. Con Opción, pliega todas las secciones de este nivel',
     '1 change': '1 cambio', '{0} changes': '{0} cambios', 'Next': 'Siguiente', 'Got it': 'Entendido',
     'Saved': 'Guardado', 'Downloaded with your changes': 'Descargado con tus cambios', 'Could not save. Your text is still here': 'No se pudo guardar. Tu texto sigue aquí',
+    'Searching the text…': 'Buscando en el texto…', 'No note has it in its text': 'Ninguna nota lo tiene en su texto',
+    'In the text of 1 note': 'En el texto de 1 nota', 'In the text of {0} notes': 'En el texto de {0} notas', 'In the text of {0} notes or more': 'En el texto de {0} notas o más',
+    'Diagram': 'Diagrama', 'This diagram could not be drawn: {0}': 'No se pudo dibujar este diagrama: {0}', 'The diagram tool did not start': 'La herramienta de diagramas no arrancó',
     '“{0}” is not in the folder': '«{0}» no está en la carpeta', '“{0}” is not open': '«{0}» no está abierto', 'Markdown, text and images': 'Markdown, texto e imágenes',
   };
   const dictionaries = { en: {}, es };
