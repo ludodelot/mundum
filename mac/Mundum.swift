@@ -37,6 +37,14 @@ final class Resources: NSObject, WKURLSchemeHandler {
 /// Dropped files open with their path, so they can be saved back to the original.
 final class WebView: WKWebView {
     var onDrop: (([URL]) -> Void)?
+    var lastPress: NSEvent?
+
+    /// The bar holds buttons, so the page decides where a press moves the window.
+    override var mouseDownCanMoveWindow: Bool { false }
+    override func mouseDown(with e: NSEvent) {
+        lastPress = e
+        super.mouseDown(with: e)
+    }
 
     private func files(_ info: NSDraggingInfo) -> [URL] {
         info.draggingPasteboard.readObjects(forClasses: [NSURL.self], options: [.urlReadingFileURLsOnly: true]) as? [URL] ?? []
@@ -73,14 +81,23 @@ final class App: NSObject, NSApplicationDelegate, NSWindowDelegate, WKScriptMess
         UserDefaults.standard.register(defaults: ["WebContinuousSpellCheckingEnabled": true])
         let config = WKWebViewConfiguration()
         config.setURLSchemeHandler(Resources(), forURLScheme: "mundum")
+        // Lets the page use the system's Liquid Glass. It is not public API, so without it style.css draws its own glass.
+        if config.preferences.responds(to: Selector(("_setUseSystemAppearance:"))) { config.preferences.setValue(true, forKey: "useSystemAppearance") }
         config.userContentController.addScriptMessageHandler(self, contentWorld: .page, name: "mac")
         web = WebView(frame: .zero, configuration: config)
         web.navigationDelegate = self
         web.uiDelegate = self
         web.onDrop = { [weak self] in self?.open($0) }
         window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 1240, height: 840),
-                           styleMask: [.titled, .closable, .miniaturizable, .resizable], backing: .buffered, defer: false)
+                           styleMask: [.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView], backing: .buffered, defer: false)
         window.title = "Mundum"
+        // The page fills the window. The empty toolbar gives the window buttons room inside the sidebar.
+        window.titlebarAppearsTransparent = true
+        window.titleVisibility = .hidden
+        window.titlebarSeparatorStyle = .none
+        window.toolbar = NSToolbar(identifier: "main")
+        window.toolbar?.allowsUserCustomization = false
+        window.toolbarStyle = .unified
         window.contentView = web
         window.contentMinSize = NSSize(width: 420, height: 380)
         window.isReleasedWhenClosed = false
@@ -102,6 +119,21 @@ final class App: NSObject, NSApplicationDelegate, NSWindowDelegate, WKScriptMess
     func windowShouldClose(_ v: NSWindow) -> Bool {
         NSApp.terminate(nil)
         return false
+    }
+
+    // Full screen has no window buttons, so it needs no toolbar and the page takes back their room.
+    func windowWillEnterFullScreen(_ n: Notification) { window.toolbar?.isVisible = false; fullScreen(true) }
+    func windowWillExitFullScreen(_ n: Notification) { window.toolbar?.isVisible = true; fullScreen(false) }
+    func windowDidFailToEnterFullScreen(_ w: NSWindow) { window.toolbar?.isVisible = true; fullScreen(false) }
+    func fullScreen(_ on: Bool) { js("Mundum.fullScreen(data)", on) }
+
+    /// Double click on the bar does what the person chose in System Settings.
+    func doubleClickBar() {
+        switch UserDefaults.standard.string(forKey: "AppleActionOnDoubleClick") {
+        case "None": break
+        case "Minimize": window.performMiniaturize(nil)
+        default: window.performZoom(nil)
+        }
     }
 
     /// Unsaved work is stored as drafts, so quitting only asks when that fails or takes too long.
@@ -229,7 +261,7 @@ final class App: NSObject, NSApplicationDelegate, NSWindowDelegate, WKScriptMess
                 let dir = pending.last { $0.hasDirectoryPath } ?? saved.string(forKey: "folder").map { URL(fileURLWithPath: $0, isDirectory: true) }
                 pending = []
                 allowed.formUnion(previous)
-                var r: [String: Any] = ["previous": previous.filter { !received.contains($0) }, "received": received, "current": saved.string(forKey: "current") ?? ""]
+                var r: [String: Any] = ["fullScreen": window.styleMask.contains(.fullScreen), "previous": previous.filter { !received.contains($0) }, "received": received, "current": saved.string(forKey: "current") ?? ""]
                 if let dir, FileManager.default.fileExists(atPath: dir.path) { r["folder"] = list(dir) }
                 reply(r, nil)
                 #if E2E
@@ -281,7 +313,18 @@ final class App: NSObject, NSApplicationDelegate, NSWindowDelegate, WKScriptMess
             case "print":
                 printDocument()
                 reply(nil, nil)
+            case "drag":
+                if let press = web.lastPress, NSEvent.pressedMouseButtons & 1 == 1 { window.performDrag(with: press) }
+                reply(nil, nil)
+            case "doubleClick":
+                doubleClickBar()
+                reply(nil, nil)
             case "state":
+                window.appearance = switch p["theme"] as? String {
+                case "light": NSAppearance(named: .aqua)
+                case "dark": NSAppearance(named: .darkAqua)
+                default: nil
+                }
                 unsaved = p["unsaved"] as? Int ?? 0
                 window.isDocumentEdited = unsaved > 0
                 window.title = p["name"] as? String ?? "Mundum"

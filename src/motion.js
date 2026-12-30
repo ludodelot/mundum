@@ -118,11 +118,14 @@ globalThis.Motion = (() => {
   }
 
   /* A new theme goes over the window like a wide highlighter stroke. */
+  let wipe;
   function theme(change) {
     if (!active() || !document.startViewTransition) return change();
-    const transition = document.startViewTransition(change);
+    const root = document.documentElement;
+    root.classList.add('wiping'); /* the picture of the window cannot hold the system's glass, so style.css draws it meanwhile */
+    const transition = wipe = document.startViewTransition(change);
     transition.ready.catch(() => {});
-    transition.finished.catch(() => {});
+    transition.finished.catch(() => {}).then(() => { if (wipe === transition) root.classList.remove('wiping') });
   }
 
   /* Light on the glass follows the pointer. */

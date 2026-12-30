@@ -83,7 +83,7 @@ function reportState() {
   if (docs.some(changed)) draftsSafe = false;
   clearTimeout(drafting);
   drafting = setTimeout(keepDrafts, 300);
-  native?.({ do: 'state', unsaved: docs.filter(changed).length, id: doc().handle?.id, name: doc().name, open: docs.map(d => d.handle?.id).filter(Boolean) }).catch(() => {});
+  native?.({ do: 'state', unsaved: docs.filter(changed).length, id: doc().handle?.id, name: doc().name, theme: settings.theme, open: docs.map(d => d.handle?.id).filter(Boolean) }).catch(() => {});
 }
 
 let shown;
@@ -458,7 +458,7 @@ $('changes-done').onclick = () => { doc().before = null; Changes.hide(page) };
 onButton('docs', b => b.close ? closeDocument(+b.close) : show(+b.i));
 onButton('modes', b => setMode(b.v));
 onButton('looks', b => { settings.look = b.v; drawFrame(); Motion.enter(page) });
-onButton('themes', b => { if (b.v !== settings.theme) Motion.theme(() => { settings.theme = b.v; drawFrame() }) });
+onButton('themes', b => { if (b.v !== settings.theme) Motion.theme(() => { settings.theme = b.v; drawFrame(); reportState() }) });
 onButton('langs', b => { settings.lang = b.v; setLanguage(b.v); show(current) });
 onButton('toc', b => {
   if (narrow()) { app.classList.add('closed'); if (mode === 'edit') setMode('read') }
@@ -513,6 +513,16 @@ addEventListener('beforeunload', e => { if (standalone && !draftsSafe && docs.so
 
 /* ---------- Start ---------- */
 
+/* In the Mac app the page fills the window: the bar moves it, as a title bar does. */
+if (native) {
+  document.documentElement.classList.add('native');
+  addEventListener('mousedown', e => {
+    if (e.button || e.clientY > 56 || e.target.closest('button, input, #pop')) return;
+    e.preventDefault();
+    native({ do: e.detail === 2 ? 'doubleClick' : 'drag' }).catch(() => {});
+  });
+}
+
 Glass.setUp();
 setLanguage(settings.lang); /* also loads the examples */
 if (narrow()) app.classList.add('closed');
@@ -532,8 +542,9 @@ const commands = {
   new: write, open: pickFiles, openFolder: () => openFolder(), save, close: () => closeDocument(current), print: printDocument,
   copyFormatted, find: focusSearch, switchMode, sidebar: () => toggleSidebar(), larger: () => resize(1), smaller: () => resize(-1),
 };
-window.Mundum = { keepDrafts, open: ids => load(ids.map(Files.nativeHandle)), openFolder, command: name => commands[name]?.() };
+window.Mundum = { keepDrafts, open: ids => load(ids.map(Files.nativeHandle)), openFolder, fullScreen: on => document.documentElement.classList.toggle('full', on), command: name => commands[name]?.() };
 if (native) recovered.then(() => native({ do: 'start' })).then(async r => {
+  Mundum.fullScreen(r.fullScreen);
   if (r.folder) await openFolder(r.folder);
   const ids = [...r.received, ...r.previous];
   if (ids.length) await load(ids.map(Files.nativeHandle));
