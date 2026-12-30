@@ -6,7 +6,7 @@ Open a Markdown file and read it as a well-made document. The file stays yours: 
 
 **[Open Mundum](https://ludodelot.github.io/mundum/)** · [Español](README.es.md)
 
-![A document open in Mundum, with the outline on the left](docs/reading.png)
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/reading-dark.png"><img src="docs/reading.png" alt="A document open in Mundum, with the outline on the left"></picture>
 
 ## What it does
 

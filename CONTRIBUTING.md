@@ -24,4 +24,4 @@ English text is the key and `src/strings.js` holds the other languages. To add o
 
 ## The brand
 
-Ink blue `#1f3fd6`, white and highlighter yellow `#ffec70`. The logo is `icons/mundum.svg`. Titles use Literata and the interface uses Instrument Sans.
+Charcoal, white and one small drop of wine. The logo, the colours and how to use them are in [`brand/`](brand/README.md).
