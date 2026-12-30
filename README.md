@@ -76,6 +76,7 @@ npm test    # needs Node 20 or later
 | `src/render.js` | From Markdown to the page you read |
 | `src/files.js` | Files, folders and images |
 | `src/app.js` | The interface, opening and saving |
+| `src/glass.js` | The glass that bends what is behind it, for Chromium |
 | `src/strings.js` | English and Spanish text |
 | `src/style.css` | The app, the three looks and printing |
 | `mac/` | The Mac app, its installer and its end-to-end test |

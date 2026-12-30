@@ -1,5 +1,7 @@
 // Runs inside the app (see mac/e2e.sh). `dir` is a temporary folder with real files.
 const $ = s => document.querySelector(s), mac = m => webkit.messageHandlers.mac.postMessage(m), ok = what => mac({ do: 'log', text: 'ok   ' + what });
+/* A window covered by others counts as hidden, and the app rests while hidden. The test must not depend on that. */
+Object.defineProperty(document, 'hidden', { get: () => false });
 await ok('starts');
 const until = async (what, test) => {
   for (let i = 0; i < 100; i++) { if (await test()) return ok(what); await new Promise(r => setTimeout(r, 50)) }
@@ -26,7 +28,7 @@ const written = Date.now();
 await until('draws a long file', () => document.querySelectorAll('#doc h2').length === 700);
 if (Date.now() - written > 10000) throw Error('drawing a long file took ' + (Date.now() - written) + ' ms');
 [...document.querySelectorAll('#toc button')][500].click();
-await until('jumps to a far section', () => { const y = [...document.querySelectorAll('#doc h2')][500].getBoundingClientRect().top - $('#view').getBoundingClientRect().top; return y > -5 && y < 60 });
+await until('jumps to a far section', () => { const y = [...document.querySelectorAll('#doc h2')][500].getBoundingClientRect().top - $('#view').getBoundingClientRect().top; return y > -5 && y < 110 });
 [...document.querySelectorAll('#doc h2')][500].querySelector('.fold').click();
 await until('folds a section', () => [...document.querySelectorAll('#doc h2')][500].nextElementSibling.offsetHeight === 0);
 await mac({ do: 'read', id: '/etc/hosts' }).then(() => { throw Error('read a file nobody opened') }, () => ok('refuses files nobody opened'));

@@ -1,14 +1,14 @@
 /* Interface text. English is the key; add a language by adding a dictionary. {0}, {1}… are replaced by arguments. */
 (() => {
   const es = {
-    'Documents and outline': 'Documentos e índice', 'Open files': 'Abrir archivos', 'Folder': 'Carpeta',
+    'Documents and outline': 'Documentos e índice', 'Open files': 'Abrir archivos', 'Open a folder': 'Abrir una carpeta',
     'Find in document': 'Buscar en el documento', 'Outline': 'Índice', 'Documents': 'Documentos', 'New document': 'Nuevo documento',
     'Filter files': 'Filtrar archivos', 'Filter files in the folder': 'Filtrar archivos de la carpeta',
     'Your files stay on this computer. Nothing is uploaded.': 'Tus archivos se quedan en este equipo: no se suben a ningún sitio.',
     'The three documents above are made-up examples.': 'Los tres documentos de arriba son ejemplos inventados.',
     'Show or hide the sidebar': 'Mostrar u ocultar el panel', 'Read': 'Leer', 'Edit': 'Editar', 'Save': 'Guardar', 'Text appearance': 'Aspecto del texto',
-    'Style': 'Estilo', 'Book': 'Libro', 'Modern': 'Moderno', 'Page': 'Hoja', 'Size': 'Tamaño', 'Smaller text': 'Texto más pequeño', 'Larger text': 'Texto más grande',
-    'Language': 'Idioma', 'Take it elsewhere': 'Llevar a otro sitio', 'Print or save as PDF': 'Imprimir o guardar en PDF',
+    'Style': 'Estilo', 'Theme': 'Tema', 'Auto': 'Auto', 'Light': 'Claro', 'Dark': 'Oscuro', 'Book': 'Libro', 'Modern': 'Moderno', 'Page': 'Hoja', 'Size': 'Tamaño', 'Smaller text': 'Texto más pequeño', 'Larger text': 'Texto más grande',
+    'Language': 'Idioma', 'Print or save as PDF': 'Imprimir o guardar en PDF',
     'Copy with formatting, for Word or email': 'Copiar con formato, para Word o correo', 'Copy the Markdown': 'Copiar el Markdown',
     'Formatting': 'Formato', 'Markdown text': 'Texto en Markdown', 'Drop your Markdown files here': 'Suelta aquí tus archivos Markdown',
     'Bold': 'Negrita', 'Italic': 'Cursiva', 'Highlight': 'Resaltar', 'Heading': 'Título', 'List': 'Lista', 'Task': 'Tarea', 'Quote': 'Cita', 'Link': 'Enlace', 'Code': 'Código', 'Table': 'Tabla', 'Column': 'Columna',
